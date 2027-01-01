@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Kurier Kota 2D — Pasar Malam Style</title>
+<meta name="description" content="Simulator kurier 2D gaya pasar malam: pandu motosikal dan van, hantar parcel ke rumah pelanggan. Percuma, main terus di telefon.">
+<meta name="theme-color" content="#0a1018">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="ikon/ikon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud">
+  <div id="topleft" class="card">
+    <div class="row"><span id="daytxt">Malam 1</span><span id="clocktxt">18:00</span></div>
+    <div class="money" id="moneytxt">RM120.00</div>
+    <div class="row small"><span id="lvltxt">Lv 1 · Rookie</span><span id="xptxt">0/100</span></div>
+    <div class="bar"><i id="xpbar" class="fill xp"></i></div>
+    <div class="row small"><span>Hantaran</span><span id="orderstxt">0</span></div>
+  </div>
+
+  <div id="topright">
+    <canvas id="minimap"></canvas>
+  </div>
+
+  <div id="arrowwrap">
+    <canvas id="arrow"></canvas>
+    <div id="arrowDist">0 m</div>
+  </div>
+
+  <div id="orderPanel" class="card">
+    <div id="orderTitle">Ambil parcel di hub</div>
+    <div id="orderAddr">Pergi ke gelang hijau</div>
+    <div id="orderTime">—</div>
+  </div>
+
+  <div id="bottomright" class="card">
+    <div id="speedo"><span id="spd">0</span><span class="unit">km/j</span></div>
+    <div class="bar"><i id="speedbar" class="fill speed"></i></div>
+    <div class="bar"><i id="fuelbar" class="fill fuel"></i></div>
+    <div class="bar"><i id="dmgbar" class="fill dmg"></i></div>
+    <div id="vehname">Motosikal</div>
+  </div>
+
+  <div id="hint">WASD pandu · E ambil/hantar · Q turun · 1/2 kenderaan · V pandangan</div>
+  <div id="toast"></div>
+  <div id="combotxt">Kombo</div>
+</div>
+
+<div id="touch">
+  <div class="pad">
+    <button class="btn up" data-mv="up">▲</button>
+    <button class="btn left" data-mv="left">◀</button>
+    <button class="btn down" data-mv="down">▼</button>
+    <button class="btn right" data-mv="right">▶</button>
+  </div>
+  <div class="acts">
+    <button class="btn act" id="btnE">E</button>
+    <button class="btn act" id="btnQ">Q</button>
+  </div>
+</div>
+
+<div id="menu" class="show">
+  <div class="card">
+    <div class="logo">KURIER<span>KOTA 2D</span></div>
+    <p class="sub">Gaya pasar malam — pandu, ambil parcel, hantar</p>
+    <ul class="feat">
+      <li>Bandar 2D: jalan, rumah, kedai, stesen minyak</li>
+      <li>Pandu motosikal &amp; van kurier</li>
+      <li>Trafik AI + lampu isyarat</li>
+      <li>Ambil parcel, hantar ke pintu rumah</li>
+      <li>Siang/malam, hujan, bunyi enjin</li>
+    </ul>
+    <button id="btnStart">MULA</button>
+    <div class="keys">
+      <span>WASD / anak panah — gerak</span>
+      <span>E — ambil / hantar</span>
+      <span>Q — turun / naik</span>
+      <span>V — pandangan</span>
+      <span>H — hon</span>
+      <span>1 / 2 — motosikal / van</span>
+      <span>R — tarik ke jalan</span>
+    </div>
+    <p class="foot">Semua bunyi dijana dalam browser. Tiada fail luar.</p>
+  </div>
+</div>
+
+<div id="end" class="hidden">
+  <div class="card">
+    <div class="logo" style="font-size:30px">MALAM <span>TAMAT</span></div>
+    <div id="endsummary"></div>
+    <button id="btnNext">MALAM SETERUSNYA</button>
+  </div>
+</div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

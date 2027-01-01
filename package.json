@@ -1,0 +1,9 @@
+{
+  "name": "kurier-kota-2d",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "puppeteer-core": "^26.3.0"
+  }
+}

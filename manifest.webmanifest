@@ -1,0 +1,18 @@
+{
+  "id": "/",
+  "name": "Kurier Kota 2D",
+  "short_name": "Kurier 2D",
+  "description": "Simulator kurier 2D gaya pasar malam — pandu motosikal dan van, hantar parcel ke rumah pelanggan.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#0a1018",
+  "theme_color": "#0a1018",
+  "icons": [
+    { "src": "ikon/ikon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "ikon/ikon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "ikon/ikon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
