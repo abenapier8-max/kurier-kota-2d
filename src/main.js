@@ -429,6 +429,13 @@ function frame(now) {
       $('fuelbar').className = 'fill fuel' + (game.active.fuel < 0.2 ? ' low' : '');
       $('dmgbar').style.width = (game.active.damage * 100) + '%';
       $('vehname').textContent = game.mode === 'drive' ? game.active.name : 'Berjalan kaki';
+      // amaran minyak
+      if (game.mode === 'drive' && game.active.fuel < 0.15) {
+        $('vehname').textContent = game.active.name + ' · MINYAK RENDAH!';
+        $('vehname').style.color = 'var(--red)';
+      } else {
+        $('vehname').style.color = '';
+      }
       $('stambar').style.width = game.player.stamina + '%';
       const avg = game.avgRating();
       $('ratingtxt').textContent = avg > 0 ? '★ ' + avg.toFixed(1) + ' · ' + game.ordersDone + ' hantaran' : 'Rating —';

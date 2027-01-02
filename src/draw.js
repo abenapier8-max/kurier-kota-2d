@@ -116,7 +116,7 @@ export function draw(ctx, g, view, W, H, t) {
   for (const d of g.drops) drawDrop(ctx, d, t);
 
   // kenderaan pemain
-  if (g.mode === 'drive') drawVehicle(ctx, { ...g.active, kind: g.activeType, isPlayer: true }, t);
+  if (g.mode === 'drive') drawVehicle(ctx, { ...g.active, kind: g.activeType, isPlayer: true, night: g.night || 0 }, t);
   else drawFoot(ctx, g.player, t);
 
   // parcel dalam tangan
@@ -352,17 +352,21 @@ function drawVehicle(ctx, v, t) {
     ctx.fillRect(-wid / 2 - 0.6, -len * 0.34, 1.2, len * 0.16);
     ctx.fillRect(wid / 2 - 0.6, -len * 0.34, 1.2, len * 0.16);
   }
-  // lampu hadapan menyala (sorotan)
+  // lampu hadapan menyala (sorotan) — lebih luas waktu gelap
   if (v.isPlayer) {
+    const glow = 0.16 + (v.night || 0) * 0.14;
     const gx = 0, gz = len / 2;
     const grad = ctx.createLinearGradient(0, gz, 0, gz + 40);
-    grad.addColorStop(0, 'rgba(255,240,180,.16)');
+    grad.addColorStop(0, `rgba(255,240,180,${glow})`);
     grad.addColorStop(1, 'rgba(255,240,180,0)');
     ctx.fillStyle = grad;
     ctx.beginPath();
     ctx.moveTo(-wid / 2, gz); ctx.lineTo(wid / 2, gz);
     ctx.lineTo(wid * 1.6, gz + 40); ctx.lineTo(-wid * 1.6, gz + 40);
     ctx.closePath(); ctx.fill();
+    // lampu depan
+    ctx.fillStyle = 'rgba(255,246,204,.9)';
+    ctx.beginPath(); ctx.arc(0, gz, 1.2, 0, TAU); ctx.fill();
   }
   ctx.restore();
 }

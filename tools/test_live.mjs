@@ -14,24 +14,28 @@ page.on('requestfailed', r => errs.push('REQFAIL ' + r.url()));
 
 await page.goto('https://abenapier8-max.github.io/kurier-kota-2d/', { waitUntil: 'load', timeout: 90000 });
 await page.waitForFunction(() => window.__game, { timeout: 90000 });
-await page.evaluate(() => window.__game.startGame());
-await new Promise(r => setTimeout(r, 1500));
-await page.evaluate(() => window.__game.press('KeyW'));
-await new Promise(r => setTimeout(r, 2500));
-await page.evaluate(() => window.__game.release('KeyW'));
 
-const r = await page.evaluate(() => {
-  const g = window.__game;
-  return {
-    frames: g.frames,
-    speed: +g.game.active.speed.toFixed(2),
-    pos: [+g.game.active.x.toFixed(1), +g.game.active.z.toFixed(1)],
-    cars: g.game.cars.length,
-    carsMoving: g.game.cars.filter(c => c.speed > 1).length,
-    zoom: g.view.zoom,
-    state: g.state,
-  };
-});
+const before = await page.evaluate(() => ({ state: window.__game.state }));
+await page.click('#btnStart');
+await new Promise(r => setTimeout(r, 1200));
+const after = await page.evaluate(() => ({
+  state: window.__game.state,
+  frames: window.__game.frames,
+  running: window.__game.game.running,
+  hudShown: document.getElementById('hud').classList.contains('show'),
+}));
+
+await page.keyboard.down('KeyW');
+await new Promise(r => setTimeout(r, 2000));
+await page.keyboard.up('KeyW');
+const moved = await page.evaluate(() => ({
+  speed: +window.__game.game.active.speed.toFixed(2),
+  x: +window.__game.game.active.x.toFixed(1),
+  z: +window.__game.game.active.z.toFixed(1),
+  cars: window.__game.game.cars.length,
+  moving: window.__game.game.cars.filter(c => c.speed > 1).length,
+}));
+
 await page.screenshot({ path: 'tools/shot_live.png' });
-console.log(JSON.stringify({ ...r, errs }, null, 2));
+console.log(JSON.stringify({ before, after, moved, errs }, null, 2));
 await browser.close();

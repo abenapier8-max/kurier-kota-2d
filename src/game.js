@@ -447,10 +447,11 @@ export class CourierGame {
       }
     }
 
+    // kitaran malam: 0 = awal malam, 1 = lewat malam
+    this.night = Math.min(1, this.time / CFG.NIGHT);
     // masa malam
     if (this.time >= CFG.NIGHT) { this.over = true; this.running = false; }
   }
-
   failOrder(reason) {
     this.order = null;
     this.carrying = false;
