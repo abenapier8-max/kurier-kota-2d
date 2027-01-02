@@ -6,11 +6,11 @@ export const CFG = {
   DAY_START: 8,       // jam 8 pagi
   DAY_END: 20,        // jam 8 malam
   DAY_SECONDS: 200,   // saat sebenar untuk satu hari
-  PARCELS_BASE: 6,    // parcel sehari asas
+  PARCELS_BASE: 5,    // parcel sehari asas
   WAGE_BASE: 45,      // gaji harian rider
   RENT_BASE: 40,      // sewa hub sehari
-  RIDER_SPEED_MULT: 2.4,
-  CARRY_CAP: 3,
+  RIDER_SPEED_MULT: 3.2,
+  CARRY_CAP: 4,
 };
 
 export const BRAND = 'Ninja Express';
