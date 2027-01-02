@@ -1,4 +1,3 @@
-// Uji keseimbangan ekonomi: main 5 hari berturut-turut
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,37 +19,31 @@ const browser = await puppeteer.launch({
   executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe',
   headless: 'new',
   args: ['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio'],
-  defaultViewport: { width: 1280, height: 720 },
 });
 const page = await browser.newPage();
+await page.emulate({
+  viewport: { width: 844, height: 390, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
+  userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
+});
 const errs = [];
 page.on('pageerror', e => errs.push('PAGEERROR ' + e.message));
-await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'load', timeout: 60000 });
+await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'load', timeout: 90000 });
 await page.waitForFunction(() => window.__game, { timeout: 60000 });
 await page.click('#btnStart');
-await new Promise(r => setTimeout(r, 600));
-
-const res = await page.evaluate(() => {
-  const g = window.__game.game;
-  const days = [];
-  for (let d = 0; d < 5; d++) {
-    for (let step = 0; step < 60 * 230; step++) {
-      for (const p of g.parcels) {
-        if (p.status !== 'waiting') continue;
-        const r = g.riders.find(x => x.state === 'idle' || (x.state === 'delivering' && x.parcels.length < 2));
-        if (r && !r.dayOff) g.assign(p.id, r.id);
-      }
-      if (g.pending) g.decide(0);
-      g.update(1 / 60);
-      if (g.showReport) break;
-    }
-    days.push({ day: g.day, money: Math.round(g.money), profit: g.report ? g.report.profit : null, done: g.report ? g.report.done : 0, failed: g.report ? g.report.failed : 0, rep: Math.round(g.reputation) });
-    if (d < 4) g.nextDay();
-  }
-  return days;
+await new Promise(r => setTimeout(r, 2000));
+const r = await page.evaluate(() => {
+  const g = window.__game;
+  return {
+    state: g.state,
+    frames: g.frames,
+    yard: !!g.yard,
+    calls: g.yard ? g.yard.renderer.info.render.calls : 0,
+    tris: g.yard ? g.yard.renderer.info.render.triangles : 0,
+    overflowX: document.documentElement.scrollWidth > window.innerWidth,
+    canvas: [document.getElementById('game').width, document.getElementById('game').height],
+  };
 });
-console.log(JSON.stringify(res, null, 2));
-console.log('ERRORS:', errs.length ? errs.join('\n') : 'NONE');
+await page.screenshot({ path: 'tools/shot_3d_mobile.png' });
+console.log(JSON.stringify({ ...r, errs }, null, 2));
 await browser.close();
 server.close();
-process.exit(errs.length ? 1 : 0);

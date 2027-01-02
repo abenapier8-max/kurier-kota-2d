@@ -1,36 +1,25 @@
-// Data: rider, kenderaan, tetapan tycoon
+// Data: tycoon syarikat kurier (babak 3D satu pekarangan)
 export const CFG = {
-  N: 5,
-  PITCH: 160,
-  ROAD_W: 18,
-  DAY_START: 8,       // jam 8 pagi
-  DAY_END: 20,        // jam 8 malam
-  DAY_SECONDS: 200,   // saat sebenar untuk satu hari
-  PARCELS_BASE: 5,    // parcel sehari asas
-  WAGE_BASE: 45,      // gaji harian rider
-  RENT_BASE: 40,      // sewa hub sehari
-  RIDER_SPEED_MULT: 3.2,
+  DAY_START: 8,
+  DAY_END: 20,
+  DAY_SECONDS: 200,
+  PARCELS_BASE: 5,
+  RENT_BASE: 40,
   CARRY_CAP: 4,
+  WALK_TIME: 1.0,        // saat rider jalan ke motor
+  RIDE_OUT: 1.4,         // saat motor keluar pagar
+  RIDE_BACK: 1.4,
+  TRAVEL_PER_UNIT: 0.055, // saat per unit jarak (simulasi)
 };
 
 export const BRAND = 'Ninja Express';
 
 export const VEH = {
-  bike: {
-    name: 'Motosikal', emoji: '🏍️', cap: 3, cost: 300, fuelRate: 1.0,
-    speed: 26, len: 11, wid: 5, color: '#e8e8e8', accent: '#1f9d55',
-  },
-  van: {
-    name: 'Van', emoji: '🚚', cap: 8, cost: 900, fuelRate: 1.6,
-    speed: 20, len: 22, wid: 10, color: '#f2f2f0', accent: '#1f9d55',
-  },
-  truck: {
-    name: 'Lori', emoji: '🚛', cap: 18, cost: 2200, fuelRate: 2.6,
-    speed: 15, len: 28, wid: 12, color: '#dcdcdc', accent: '#1f9d55',
-  },
+  bike: { name: 'Motosikal', emoji: '🏍️', cap: 3, cost: 300 },
+  van: { name: 'Van', emoji: '🚚', cap: 8, cost: 900 },
+  truck: { name: 'Lori', emoji: '🚛', cap: 18, cost: 2200 },
 };
 
-// calon rider yang boleh diupah
 export const RIDER_POOL = [
   { name: 'Pak Ali', speed: 7, care: 8, wage: 45, color: '#c0392b', trait: 'berhati-hati' },
   { name: 'Abang Jais', speed: 9, care: 5, wage: 50, color: '#2980b9', trait: 'laju' },
@@ -44,9 +33,7 @@ export const RIDER_POOL = [
 
 export const CUSTOMERS = ['Ali', 'Siti', 'Ahmad', 'Mei Ling', 'Raj', 'Farid', 'Nurul', 'Kumar', 'Aisyah', 'Hafiz', 'Jia Wei', 'Zainab', 'Daniel', 'Priya', 'Amir', 'Sofia'];
 
-export const ROAD_COL = '#39414f';
-export const GROUND_COL = '#2c4434';
-export const BLOCK_COL = '#35415a';
+export const ZONES = ['A1', 'A2', 'A3', 'B1', 'B2', 'B3', 'C1', 'C2', 'C3', 'D1', 'D2', 'D3'];
 
 export function mulberry32(a) {
   return function () {

@@ -1,7 +1,8 @@
-const CACHE = 'ninja-express-tycoon-v1';
+const CACHE = 'ninja-express-3d-v1';
 const ASSETS = [
   './', './index.html', './style.css', './manifest.webmanifest',
-  './src/main_tycoon.js', './src/data.js', './src/world.js', './src/tycoon.js', './src/draw_tycoon.js',
+  './src/main_tycoon.js', './src/data.js', './src/tycoon.js', './src/scene3d.js',
+  './vendor/three.module.js', './vendor/three.core.js',
   './favicon.png', './ikon/ikon-192.png', './ikon/ikon-512.png',
 ];
 

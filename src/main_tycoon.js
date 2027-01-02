@@ -1,18 +1,13 @@
-// Ninja Express Tycoon — gelung utama, UI, input
+// Ninja Express Tycoon — gelung utama, UI, input (babak 3D)
 import { CFG, VEH, RIDER_POOL, money } from './data.js';
-import { City } from './world.js';
 import { Tycoon } from './tycoon.js';
-import { drawSide } from './draw_side.js';
+import { Yard3D } from './scene3d.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('game');
-const ctx = canvas.getContext('2d');
 
-const city = new City(20270101);
-const game = new Tycoon(city, 1234);
-const view = { camX: 0, camZ: 0, zoom: 1 };
-
-let W = 0, H = 0, dpr = 1;
+const game = new Tycoon(1234);
+let yard = null;
 let state = 'menu';
 let last = performance.now();
 let frames = 0;
@@ -56,18 +51,6 @@ function toast(msg, ms = 2200) {
   toast._t = setTimeout(() => el.classList.remove('show'), ms);
 }
 
-// ---------- resize ----------
-function resize() {
-  W = window.innerWidth; H = window.innerHeight;
-  dpr = Math.min(window.devicePixelRatio || 1, 2);
-  canvas.width = W * dpr; canvas.height = H * dpr;
-  canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  view.zoom = Math.max(1.5, Math.min(3.2, W / 620));
-}
-addEventListener('resize', resize);
-resize();
-
 // ---------- UI: parcel ----------
 function renderParcels() {
   const host = $('plist');
@@ -94,7 +77,7 @@ function renderRiders() {
   for (const r of game.riders) {
     const d = document.createElement('div');
     d.className = 'rrow';
-    const st = r.state === 'off' ? 'cuti' : r.state === 'delivering' ? 'hantar' : r.state === 'returning' ? 'balik' : 'sedia';
+    const st = r.state === 'off' ? 'cuti' : r.state === 'away' ? 'dalam perjalanan' : r.state === 'to-bike' ? 'ambil' : r.state === 'back' ? 'balik' : 'sedia';
     d.innerHTML = `<span class="nm" style="color:${r.color}">${r.name}</span><span class="sts">${st}</span><span class="mor">♥${Math.round(r.morale)}</span>`;
     d.addEventListener('click', () => {
       if (!selectedParcel) { toast('Pilih parcel dulu'); return; }
@@ -127,7 +110,7 @@ function renderManage() {
       const v = game.vehicles[key];
       const row = document.createElement('div');
       row.className = 'frow';
-      row.innerHTML = `<div class="fn"><b>${v.emoji} ${v.name}</b><span>Kapasiti ${v.cap} · ${v.cost ? money(v.cost) : 'percuma'}</span></div>`;
+      row.innerHTML = `<div class="fn"><b>${v.emoji} ${v.name}</b><span>Kapasiti ${v.cap} · ${money(v.cost)}</span></div>`;
       if (v.owned) {
         const s = document.createElement('span'); s.className = 'own'; s.textContent = 'DIMILIKI'; row.appendChild(s);
       } else {
@@ -235,6 +218,10 @@ $('btnM').addEventListener('pointerdown', (e) => { e.preventDefault(); openManag
 document.querySelectorAll('.mtab').forEach(b => b.addEventListener('click', () => { tab = b.dataset.mt; renderManage(); }));
 
 function startGame() {
+  if (!yard) {
+    yard = new Yard3D(canvas);
+    yard.resize(window.innerWidth, window.innerHeight);
+  }
   game.reset();
   state = 'play';
   $('menu').classList.remove('show');
@@ -253,6 +240,9 @@ function nextDay() {
   toast(`Hari ${game.day} — ${game.parcels.length} parcel`);
 }
 
+// ---------- resize ----------
+addEventListener('resize', () => { if (yard) yard.resize(window.innerWidth, window.innerHeight); });
+
 // ---------- loop ----------
 function frame(now) {
   requestAnimationFrame(frame);
@@ -263,8 +253,6 @@ function frame(now) {
 
   if (state === 'play') {
     if (!game.showReport) game.update(dt);
-
-    // kamera: pandangan tepi — tiada pan kamera
     hudTimer -= dt;
     if (hudTimer <= 0) {
       hudTimer = 0.15;
@@ -277,22 +265,24 @@ function frame(now) {
       $('donetxt').textContent = game.parcelsDone;
       renderParcels(); renderRiders(); renderEvent();
     }
-
     if (game.showReport) {
       state = 'report';
       renderReport();
     }
   }
 
-  drawSide(ctx, game, view, W, H, time);
+  if (yard) {
+    yard.update(dt, game, time);
+    yard.render();
+  }
 }
 
 window.__game = {
-  city, game, view,
+  game, audio,
+  get yard() { return yard; },
   get state() { return state; },
   get frames() { return frames; },
-  startGame, nextDay, openManage, closeManage, audio,
-  press: () => {}, release: () => {},
+  startGame, nextDay, openManage, closeManage,
 };
 
 if ('serviceWorker' in navigator) {
