@@ -22,26 +22,42 @@ const browser = await puppeteer.launch({
   defaultViewport: { width: 1280, height: 720 },
 });
 const page = await browser.newPage();
-page.on('pageerror', e => console.log('PAGEERROR', e.message));
+const errs = [];
+page.on('pageerror', e => errs.push('PAGEERROR ' + e.message));
+page.on('console', m => { if (m.type() === 'error') errs.push('CONSOLE ' + m.text()); });
 await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'load', timeout: 60000 });
 await page.waitForFunction(() => window.__game, { timeout: 60000 });
 await page.click('#btnStart');
 await new Promise(r => setTimeout(r, 600));
-// agih beberapa parcel supaya rider nampak bergerak
+// agih parcel supaya rider nampak
 await page.evaluate(() => {
   const g = window.__game.game;
-  for (let i = 0; i < 4; i++) {
-    const p = g.parcels.find(x => x.status === 'waiting');
+  for (const p of g.parcels.slice(0, 4)) {
     const r = g.riders.find(x => x.state === 'idle' || x.state === 'delivering');
-    if (p && r) g.assign(p.id, r.id);
+    if (r) g.assign(p.id, r.id);
   }
-  for (let i = 0; i < 60 * 12; i++) g.update(1 / 60);
+  for (let i = 0; i < 60 * 10; i++) g.update(1 / 60);
 });
-await new Promise(r => setTimeout(r, 700));
-await page.screenshot({ path: 'tools/shot_tycoon.png' });
-await page.click('#btnManage');
+// paksa satu kejadian supaya popup muncul
+await page.evaluate(() => {
+  const g = window.__game.game;
+  g.pending = null;
+  g.riders[0].parcels.length || g.assign(g.parcels.find(p => p.status === 'waiting').id, g.riders[0].id);
+});
+await new Promise(r => setTimeout(r, 600));
+await page.screenshot({ path: 'tools/shot_side.png' });
+
+// munculkan popup kejadian
+await page.evaluate(() => { const g = window.__game.game; g.randomEvent(); });
 await new Promise(r => setTimeout(r, 500));
-await page.screenshot({ path: 'tools/shot_manage.png' });
+const ev = await page.evaluate(() => ({
+  visible: !document.getElementById('eventmodal').classList.contains('hidden'),
+  title: document.getElementById('evtitle').textContent,
+  opts: document.querySelectorAll('#evopts .evopt').length,
+}));
+console.log('EVENT POPUP:', JSON.stringify(ev));
+await page.screenshot({ path: 'tools/shot_event.png' });
+
 await browser.close();
 server.close();
-console.log('ok');
+console.log('ERRORS:', errs.length ? errs.join('\n') : 'NONE');

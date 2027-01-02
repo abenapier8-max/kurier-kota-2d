@@ -51,6 +51,18 @@ html,body{height:100%;background:#05070c;color:var(--txt);font-family:"Segoe UI"
 #evopts button{padding:8px 14px;border-radius:9px;border:1px solid var(--line);background:rgba(30,42,58,.8);color:var(--txt);font-weight:700;cursor:pointer;font-size:12px}
 #evopts button:hover{background:rgba(43,212,115,.25)}
 
+/* popup kejadian gaya tycoon */
+#eventmodal{z-index:26}
+.evcard{width:min(460px,94vw)!important;text-align:center;padding:26px 26px 20px!important;border-color:rgba(255,176,32,.55)!important}
+#evicon{font-size:46px;line-height:1;margin-bottom:10px}
+#evtitle{font-size:19px;font-weight:800;color:var(--amb);margin-bottom:8px}
+#evtext{font-size:14px;color:var(--txt);line-height:1.6;margin-bottom:18px}
+#evopts{display:flex;flex-direction:column;gap:10px}
+.evopt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:12px 16px!important;border-radius:11px!important;border:1px solid var(--line)!important;background:rgba(30,42,58,.85)!important;color:var(--txt)!important;cursor:pointer;text-align:left;transition:.15s}
+.evopt:hover{background:rgba(43,212,115,.22)!important;border-color:var(--grn)!important;transform:translateX(3px)}
+.evlabel{font-size:14px;font-weight:800}
+.evhint{font-size:11px;color:var(--dim)}
+
 .modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(4,6,10,.85);z-index:25;padding:14px}
 .modal.hidden{display:none}
 .modal .card{width:min(520px,96vw);max-height:88vh;overflow:auto}

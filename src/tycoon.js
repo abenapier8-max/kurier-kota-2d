@@ -350,11 +350,12 @@ export class Tycoon {
     if (roll < 0.18) {
       // rider minta cuti
       this.fireEvent({
+        icon: '🏖️',
         title: `${r.name} minta cuti`,
         text: `"Anak saya demam, boleh saya cuti hari ini?"`,
         options: [
-          { label: 'Luluskan cuti', effect: (g) => { g.releaseRider(r.parcels[0]); r.dayOff = true; r.state = 'off'; r.morale = Math.min(100, r.morale + 10); g.reputation = Math.max(0, g.reputation - 2); } },
-          { label: 'Tolak — kerja dulu', effect: (g) => { r.morale = Math.max(0, r.morale - 15); } },
+          { label: 'Luluskan cuti', hint: 'Morale +10 · kurang seorang rider hari ini', effect: (g) => { g.releaseRider(r.parcels[0]); r.dayOff = true; r.state = 'off'; r.morale = Math.min(100, r.morale + 10); g.reputation = Math.max(0, g.reputation - 2); } },
+          { label: 'Tolak — kerja dulu', hint: 'Morale −15', effect: (g) => { r.morale = Math.max(0, r.morale - 15); } },
         ],
       });
     } else if (roll < 0.32) {
@@ -362,11 +363,12 @@ export class Tycoon {
       const p = this.parcels.find(x => x.status === 'assigned');
       if (!p) return;
       this.fireEvent({
+        icon: '🏠',
         title: `${p.customer} tiada di rumah`,
         text: `Rider sampai tapi tiada orang. Parcel ini macam mana?`,
         options: [
-          { label: 'Cuba esok', effect: (g) => { p.status = 'waiting'; p.riderId = null; g.releaseRider(p); } },
-          { label: 'Pulangkan ke hub', effect: (g) => { p.status = 'failed'; g.reputation = Math.max(0, g.reputation - 2); g.releaseRider(p); } },
+          { label: 'Cuba esok', hint: 'Parcel kembali ke senarai menunggu', effect: (g) => { p.status = 'waiting'; p.riderId = null; g.releaseRider(p); } },
+          { label: 'Pulangkan ke hub', hint: 'Reputasi −2', effect: (g) => { p.status = 'failed'; g.reputation = Math.max(0, g.reputation - 2); g.releaseRider(p); } },
         ],
       });
     } else if (roll < 0.44) {
@@ -376,11 +378,12 @@ export class Tycoon {
     } else if (roll < 0.54) {
       // rider lambat
       this.fireEvent({
+        icon: '⏰',
         title: `${r.name} lambat`,
         text: `Rider tersekat di jalan raya. Pelanggan mula marah.`,
         options: [
-          { label: 'Minta maaf + diskaun', effect: (g) => { g.money -= 5; g.reputation = Math.min(100, g.reputation + 2); } },
-          { label: 'Biar je', effect: (g) => { g.reputation = Math.max(0, g.reputation - 4); } },
+          { label: 'Minta maaf + diskaun RM5', hint: 'Reputasi +2', effect: (g) => { g.money -= 5; g.reputation = Math.min(100, g.reputation + 2); } },
+          { label: 'Biar je', hint: 'Reputasi −4', effect: (g) => { g.reputation = Math.max(0, g.reputation - 4); } },
         ],
       });
     } else if (roll < 0.62) {
@@ -388,11 +391,12 @@ export class Tycoon {
       const p = this.parcels.find(x => x.status === 'assigned');
       if (!p) return;
       this.fireEvent({
+        icon: '📦',
         title: `Parcel ${p.customer} rosak`,
         text: `Barang pecah masa hantar. Pelanggan minta ganti.`,
         options: [
-          { label: 'Ganti rugi RM15', effect: (g) => { g.money -= 15; g.reputation = Math.min(100, g.reputation + 3); } },
-          { label: 'Tak layan', effect: (g) => { g.reputation = Math.max(0, g.reputation - 8); } },
+          { label: 'Ganti rugi RM15', hint: 'Reputasi +3', effect: (g) => { g.money -= 15; g.reputation = Math.min(100, g.reputation + 3); } },
+          { label: 'Tak layan', hint: 'Reputasi −8', effect: (g) => { g.reputation = Math.max(0, g.reputation - 8); } },
         ],
       });
     }

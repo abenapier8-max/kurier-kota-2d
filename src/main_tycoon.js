@@ -2,7 +2,7 @@
 import { CFG, VEH, RIDER_POOL, money } from './data.js';
 import { City } from './world.js';
 import { Tycoon } from './tycoon.js';
-import { drawTycoon } from './draw_tycoon.js';
+import { drawSide } from './draw_side.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('game');
@@ -181,25 +181,27 @@ function renderManage() {
   }
 }
 
-// ---------- UI: kejadian ----------
+// ---------- UI: kejadian (popup tycoon) ----------
 let evShown = null;
 function renderEvent() {
   const ev = game.pending;
-  if (!ev) { $('eventbar').classList.add('hidden'); evShown = null; return; }
+  if (!ev) { $('eventmodal').classList.add('hidden'); evShown = null; return; }
   if (evShown === ev) return;
   evShown = ev;
-  $('eventbar').classList.remove('hidden');
+  $('eventmodal').classList.remove('hidden');
+  $('evicon').textContent = ev.icon || '📦';
   $('evtitle').textContent = ev.title;
   $('evtext').textContent = ev.text;
   const host = $('evopts');
   host.innerHTML = '';
   ev.options.forEach((opt, i) => {
     const b = document.createElement('button');
-    b.textContent = opt.label;
+    b.className = 'evopt';
+    b.innerHTML = `<span class="evlabel">${opt.label}</span><span class="evhint">${opt.hint || ''}</span>`;
     b.addEventListener('click', () => {
       game.decide(i);
       audio.blip(520);
-      $('eventbar').classList.add('hidden');
+      $('eventmodal').classList.add('hidden');
       evShown = null;
       renderParcels(); renderRiders();
     });
@@ -262,11 +264,7 @@ function frame(now) {
   if (state === 'play') {
     if (!game.showReport) game.update(dt);
 
-    // kamera ikut hub
-    const hub = city.hub;
-    view.camX += (hub.x - view.camX) * Math.min(1, dt * 3);
-    view.camZ += (hub.z - view.camZ) * Math.min(1, dt * 3);
-
+    // kamera: pandangan tepi — tiada pan kamera
     hudTimer -= dt;
     if (hudTimer <= 0) {
       hudTimer = 0.15;
@@ -286,7 +284,7 @@ function frame(now) {
     }
   }
 
-  drawTycoon(ctx, game, view, W, H, time);
+  drawSide(ctx, game, view, W, H, time);
 }
 
 window.__game = {
