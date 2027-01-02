@@ -1,7 +1,7 @@
-const CACHE = 'kurier-kota-2d-v1';
+const CACHE = 'ninja-express-tycoon-v1';
 const ASSETS = [
   './', './index.html', './style.css', './manifest.webmanifest',
-  './src/main.js', './src/data.js', './src/world.js', './src/game.js', './src/draw.js',
+  './src/main_tycoon.js', './src/data.js', './src/world.js', './src/tycoon.js', './src/draw_tycoon.js',
   './favicon.png', './ikon/ikon-192.png', './ikon/ikon-512.png',
 ];
 

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Kurier Kota 2D — Pasar Malam Style</title>
-<meta name="description" content="Simulator kurier 2D gaya pasar malam: pandu motosikal dan van, hantar parcel ke rumah pelanggan. Percuma, main terus di telefon.">
+<title>Ninja Express Tycoon — Syarikat Kurier</title>
+<meta name="description" content="Simulator tycoon syarikat kurier: upah rider, agih parcel, urus kenderaan, hadapi cuti, hujan dan pelanggan. Percuma, main terus di telefon.">
 <meta name="theme-color" content="#0a1018">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -16,102 +16,86 @@
 
 <div id="hud">
   <div id="topleft" class="card">
-    <div class="row"><span id="daytxt">Malam 1</span><span id="clocktxt">18:00</span></div>
-    <div class="money" id="moneytxt">RM120.00</div>
-    <div class="row small"><span id="lvltxt">Lv 1 · Rookie</span><span id="xptxt">0/100</span></div>
-    <div class="bar"><i id="xpbar" class="fill xp"></i></div>
-    <div class="row small"><span>Hantaran</span><span id="orderstxt">0</span></div>
+    <div class="brand">NINJA EXPRESS</div>
+    <div class="row"><span id="daytxt">Hari 1</span><span id="clocktxt">08:00</span></div>
+    <div class="money" id="moneytxt">RM500.00</div>
+    <div class="row small"><span>Reputasi</span><span id="reptxt">70</span></div>
+    <div class="bar"><i id="repbar" class="fill rep"></i></div>
+    <div class="row small"><span>Parcel siap</span><span id="donetxt">0</span></div>
+    <div class="row small"><span>Rider</span><span id="ridertxt">2</span></div>
   </div>
 
-  <div id="topright">
-    <canvas id="minimap"></canvas>
+  <div id="ordersPanel" class="card">
+    <div class="ptitle">Parcel Hari Ini <b id="pcount">0</b></div>
+    <div id="plist"></div>
   </div>
 
-  <div id="arrowwrap">
-    <canvas id="arrow"></canvas>
-    <div id="arrowDist">0 m</div>
+  <div id="riderPanel" class="card">
+    <div class="ptitle">Rider</div>
+    <div id="rlist"></div>
   </div>
 
-  <div id="orderPanel" class="card">
-    <div id="orderTitle">Ambil parcel di hub</div>
-    <div id="orderAddr">Pergi ke gelang hijau</div>
-    <div id="orderTime">—</div>
+  <div id="bottom">
+    <div id="hint">Klik parcel → pilih rider untuk agih</div>
+    <button id="btnManage" class="bigbtn">URUS SYARIKAT</button>
   </div>
 
-  <div id="dialog" class="card hidden"><div id="dname"></div><div id="dline"></div></div>
-  <div id="eventtxt"></div>
-
-  <div id="bottomright" class="card">
-    <div id="speedo"><span id="spd">0</span><span class="unit">km/j</span></div>
-    <div class="bar"><i id="speedbar" class="fill speed"></i></div>
-    <div class="bar"><i id="fuelbar" class="fill fuel"></i></div>
-    <div class="bar"><i id="dmgbar" class="fill dmg"></i></div>
-    <div class="bar"><i id="stambar" class="fill sta"></i></div>
-    <div id="vehname">Motosikal</div>
-    <div id="ratingtxt">Rating —</div>
-  </div>
-
-  <div id="hint">WASD pandu · E ambil/hantar · Q turun · 1/2 kenderaan · V pandangan · G naik taraf</div>
   <div id="toast"></div>
-  <div id="combotxt">Kombo</div>
+  <div id="eventbar" class="card hidden">
+    <div id="evtitle"></div>
+    <div id="evtext"></div>
+    <div id="evopts"></div>
+  </div>
 </div>
 
 <div id="touch">
-  <div class="pad">
-    <button class="btn up" data-mv="up">▲</button>
-    <button class="btn left" data-mv="left">◀</button>
-    <button class="btn down" data-mv="down">▼</button>
-    <button class="btn right" data-mv="right">▶</button>
-  </div>
   <div class="acts">
-    <button class="btn act" id="btnE">E</button>
-    <button class="btn act" id="btnQ">Q</button>
-    <button class="btn act" id="btnG">⚙</button>
-    <button class="btn act" id="btnT">📻</button>
+    <button class="btn act" id="btnM">☰</button>
+  </div>
+</div>
+
+<div id="manage" class="modal hidden">
+  <div class="card wide">
+    <div class="logo" style="font-size:24px">URUS <span>SYARIKAT</span></div>
+    <div id="mtabs">
+      <button data-mt="fleet" class="mtab on">Kenderaan</button>
+      <button data-mt="hire" class="mtab">Upah Rider</button>
+      <button data-mt="riders" class="mtab">Rider</button>
+      <button data-mt="log" class="mtab">Log</button>
+    </div>
+    <div id="mbody"></div>
+    <button id="mclose" class="bigbtn">TUTUP</button>
+  </div>
+</div>
+
+<div id="report" class="modal hidden">
+  <div class="card wide">
+    <div class="logo" style="font-size:24px">LAPORAN <span>HARIAN</span></div>
+    <div id="rbody"></div>
+    <button id="btnNextDay" class="bigbtn">HARI SETERUSNYA</button>
   </div>
 </div>
 
 <div id="menu" class="show">
   <div class="card">
-    <div class="logo">KURIER<span>KOTA 2D</span></div>
-    <p class="sub">Gaya pasar malam — pandu, ambil parcel, hantar</p>
+    <div class="logo">NINJA<span>EXPRESS</span></div>
+    <p class="sub">Tycoon syarikat kurier — Malaysia</p>
     <ul class="feat">
-      <li>Bandar 2D: jalan, rumah, kedai, stesen minyak</li>
-      <li>Pandu motosikal &amp; van kurier</li>
-      <li>Trafik AI + lampu isyarat</li>
-      <li>Ambil parcel, hantar ke pintu rumah</li>
-      <li>Siang/malam, hujan, bunyi enjin</li>
+      <li>Kau tauke — upah rider, agih parcel, urus kenderaan</li>
+      <li>Rider pandu sendiri ikut jalan bandar</li>
+      <li>Hal sebenar: rider minta cuti, pelanggan tiada di rumah, hujan</li>
+      <li>Laporan untung/rugi setiap hari</li>
+      <li>Main di telefon atau PC — percuma</li>
     </ul>
-    <button id="btnStart">MULA</button>
+    <button id="btnStart" class="bigbtn">MULA</button>
     <div class="keys">
-      <span>WASD / anak panah — gerak</span>
-      <span>E — ambil / hantar</span>
-      <span>Q — turun / naik</span>
-      <span>V — pandangan</span>
-      <span>H — hon</span>
-      <span>1 / 2 — motosikal / van</span>
-      <span>R — tarik ke jalan</span>
+      <span>Klik parcel → pilih rider</span>
+      <span>URUS SYARIKAT — beli kenderaan, upah rider</span>
     </div>
-    <p class="foot">Semua bunyi dijana dalam browser. Tiada fail luar.</p>
+    <p class="foot">Semua bunyi dijana dalam browser.</p>
   </div>
 </div>
 
-<div id="end" class="hidden">
-  <div class="card">
-    <div class="logo" style="font-size:30px">MALAM <span>TAMAT</span></div>
-    <div id="endsummary"></div>
-    <button id="btnNext">MALAM SETERUSNYA</button>
-  </div>
-</div>
-
-<div id="panel" class="hidden">
-  <div class="card">
-    <div class="logo" style="font-size:26px">NAIK <span>TARAF</span></div>
-    <div id="uplist"></div>
-    <button id="btnClose">TUTUP</button>
-  </div>
-</div>
-
-<script type="module" src="src/main.js"></script>
+<script type="module" src="src/main_tycoon.js"></script>
 </body>
 </html>

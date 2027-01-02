@@ -23,28 +23,25 @@ const browser = await puppeteer.launch({
 });
 const page = await browser.newPage();
 page.on('pageerror', e => console.log('PAGEERROR', e.message));
-page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') console.log('CONSOLE', m.type(), m.text()); });
 await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'load', timeout: 60000 });
 await page.waitForFunction(() => window.__game, { timeout: 60000 });
-await page.evaluate(() => window.__game.startGame());
-await new Promise(r => setTimeout(r, 1500));
-const r = await page.evaluate(() => {
-  const g = window.__game;
-  const c = document.getElementById('game');
-  const ctx = c.getContext('2d');
-  // draw once manually and inspect
-  const img = ctx.getImageData(0, 0, c.width, c.height).data;
-  let nonBlack = 0, total = img.length / 4;
-  for (let i = 0; i < img.length; i += 4) if (img[i] + img[i + 1] + img[i + 2] > 20) nonBlack++;
-  return {
-    frames: g.frames,
-    nonBlackPct: +(nonBlack / total * 100).toFixed(1),
-    view: g.view,
-    active: { x: g.game.active.x, z: g.game.active.z },
-    canvasSize: [c.width, c.height],
-  };
+await page.click('#btnStart');
+await new Promise(r => setTimeout(r, 600));
+// agih beberapa parcel supaya rider nampak bergerak
+await page.evaluate(() => {
+  const g = window.__game.game;
+  for (let i = 0; i < 4; i++) {
+    const p = g.parcels.find(x => x.status === 'waiting');
+    const r = g.riders.find(x => x.state === 'idle' || x.state === 'delivering');
+    if (p && r) g.assign(p.id, r.id);
+  }
+  for (let i = 0; i < 60 * 12; i++) g.update(1 / 60);
 });
-console.log(JSON.stringify(r, null, 2));
-await page.screenshot({ path: 'tools/shot_dbg.png' });
+await new Promise(r => setTimeout(r, 700));
+await page.screenshot({ path: 'tools/shot_tycoon.png' });
+await page.click('#btnManage');
+await new Promise(r => setTimeout(r, 500));
+await page.screenshot({ path: 'tools/shot_manage.png' });
 await browser.close();
 server.close();
+console.log('ok');

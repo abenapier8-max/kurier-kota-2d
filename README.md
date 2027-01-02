@@ -1,8 +1,8 @@
-# Kurier Kota 2D — Gaya Pasar Malam
+# Ninja Express Tycoon — Syarikat Kurier (Malaysia)
 
-Simulator kurier **2D top-down** dalam browser: pandu motosikal dan van, ambil
-parcel di hub, hantar ke pintu rumah pelanggan. Bandar grid 5×5 dengan jalan,
-rumah, kedai, stesen minyak, lampu isyarat dan trafik AI.
+Tycoon syarikat kurier dalam browser: **kau tauke**. Upah rider, agih parcel ke
+rumah pelanggan, urus kenderaan, dan hadapi hal sebenar — rider minta cuti,
+pelanggan tiada di rumah, hujan, parcel rosak.
 
 **Canvas 2D + JavaScript biasa** — tiada engine 3D, tiada backend, semua fail statik.
 
@@ -10,69 +10,73 @@ rumah, kedai, stesen minyak, lampu isyarat dan trafik AI.
 
 https://abenapier8-max.github.io/kurier-kota-2d/
 
-Atau lokal: `npx serve .` (modul ES perlukan http, bukan `file://`)
+Atau lokal: `npx serve .`
 
-## Kawalan
+## Cara main
 
-| Kunci | Fungsi |
+1. Tekan **MULA** — hari bermula dengan beberapa parcel menunggu di hub.
+2. **Klik parcel** di panel tengah, kemudian **klik rider** di panel kanan untuk agih.
+3. Rider pandu sendiri ikut jalan bandar → sampai → pelanggan terima → duit masuk.
+4. Bila ada **kejadian** (kotak kuning bawah), pilih keputusan: luluskan cuti, ganti rugi, dll.
+5. Hari tamat → **laporan untung/rugi** → tekan HARI SETERUSNYA.
+6. Tekan **URUS SYARIKAT** untuk beli kenderaan, upah rider, buang rider, tengok log.
+
+## Hal roleplay yang berlaku
+
+| Kejadian | Keputusan kau |
 |---|---|
-| W A S D / anak panah | pandu / jalan |
-| E | ambil parcel, mula misi, hantar, naik kenderaan |
-| Q | turun kenderaan |
-| V | zum dekat / jauh |
-| H | hon |
-| 1 / 2 | motosikal / van |
-| R | tarik kenderaan ke jalan |
+| Rider minta cuti (anak demam) | Luluskan (morale naik, kurang rider) / Tolak (morale turun) |
+| Pelanggan tiada di rumah | Cuba esok / Pulangkan ke hub (reputasi turun) |
+| Rider lambat tersekat | Minta maaf + diskaun RM5 / Biar je (reputasi turun) |
+| Parcel rosak | Ganti rugi RM15 / Tak layan (reputasi turun) |
+| Hujan lebat | Rider bergerak perlahan |
 
-Di telefon: butang sentuh muncul automatik.
+Setiap kejadian ada kesan pada **wang, reputasi, dan morale rider**.
 
-## Loop permainan
+## Ekonomi
 
-1. Pergi ke gelang hijau di hub, tekan **E** untuk ambil parcel.
-2. Tekan **E** lagi untuk mula misi — anak panah hijau tunjuk destinasi.
-3. Pandu ke rumah, turun kenderaan (**Q**), jalan ke pintu, tekan **E** untuk hantar.
-4. Bayaran ikut jarak + ketepatan masa − kerosakan kenderaan. XP naik, level naik.
-5. Malam tamat (3:20) → ringkasan → malam seterusnya.
+- **Pendapatan** — yuran parcel (RM14–26 + reputasi)
+- **Kos** — gaji rider (RM40–55/hari), sewa hub RM40, minyak 12% pendapatan
+- **Untung** — hari pertama dengan 2 rider ≈ RM10–30; naik bila tambah rider & kenderaan
+- Parcel tak siap = reputasi turun, reputasi rendah = kurang parcel esok
 
-## Apa yang ada
+## Rider (8 calon)
 
-- **Bandar grid 5×5** — jalan 18 unit, lorong, lampu jalan, zebra cross, 9 simpang
-  bersinyal (hijau/kuning/merah).
-- **52 rumah** dengan pintu yang boleh dicapai, **32 bangunan** (kedai, gudang, hub).
-- **2 kenderaan** — motosikal (87 km/j) dan van (63 km/j); pecutan, brek, stereng,
-  kerosakan, minyak.
-- **Trafik AI 26 kenderaan** — kereta, van, motosikal; ikut lorong kanan, berhenti
-  di lampu merah, anti-gridlock watchdog.
-- **16 pejalan kaki** — berjalan di kaki lima.
-- **Stesen minyak** — isi minyak automatik bila berada dalam kawasan pam.
-- **Gaya pasar malam** — cahaya hangat, lampu mentol, vignette, jalan gelap.
-- **PWA** — boleh dipasang di telefon, cache offline.
-- **Bunyi** — Web Audio (enjin, hon, koin).
+Setiap calon ada stat: **laju**, **jaga** (berhati-hati), **gaji**, **trait**
+(berhati-hati / laju / kemas / sabar / berani / biasa).
+
+## Kenderaan
+
+| Kenderaan | Kapasiti | Harga |
+|---|---|---|
+| Motosikal | 3 | RM300 |
+| Van | 8 | RM900 |
+| Lori | 18 | RM2200 |
 
 ## Struktur
 
 ```
-index.html      HUD, menu, skrin tamat
+index.html          HUD, panel parcel, panel rider, modal urus, laporan
 style.css
-src/data.js     tetapan, kenderaan, warna
-src/world.js    bandar: jalan, blok, rumah, collider, isyarat
-src/game.js     logik: fizik, trafik, misi, minyak (tanpa DOM)
-src/draw.js     lukisan Canvas 2D
-src/main.js     gelung, input, HUD, kamera, audio
-sw.js           service worker
-tools/          ujian headless + penjana ikon
+src/data.js         tetapan, kenderaan, calon rider, warna
+src/world.js        bandar: jalan, blok, rumah, collider
+src/tycoon.js       logik: rider, parcel, kejadian, ekonomi (tanpa DOM)
+src/draw_tycoon.js  lukisan Canvas 2D
+src/main_tycoon.js  gelung, UI, butang, audio
+sw.js               service worker (PWA)
+tools/              ujian headless + penjana ikon
 ```
 
 ## Ujian
 
 ```bash
-node tools/test_game.mjs   # muat, fizik, trafik, aliran misi, piksel
-node tools/test_full.mjs   # soak 30s, van, naik/turun, minyak, malam tamat, telefon
+node tools/test_tycoon.mjs   # klik MULA, agih parcel, rider gerak, kejadian, laporan, hari 2
 ```
 
 ## Had
 
-- 2D top-down sahaja (bukan 3D).
-- Bandar 5×5 (lebih kecil dari versi 3D).
-- Tiada simpanan merentas sesi.
-- Model kenderaan geometri ringkas (bukan sprite bertekstur).
+- 2D top-down sahaja.
+- Rider ikut laluan grid ringkas (bukan AI jalan raya penuh).
+- Belum ada simpanan merentas sesi (state hilang bila refresh).
+- Belum ada cawangan kedua / kontrak syarikat.
+- Nama "Ninja Express" ialah jenama rekaan — bukan Ninja Van.

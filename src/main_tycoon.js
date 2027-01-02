@@ -1,0 +1,304 @@
+// Ninja Express Tycoon — gelung utama, UI, input
+import { CFG, VEH, RIDER_POOL, money } from './data.js';
+import { City } from './world.js';
+import { Tycoon } from './tycoon.js';
+import { drawTycoon } from './draw_tycoon.js';
+
+const $ = (id) => document.getElementById(id);
+const canvas = $('game');
+const ctx = canvas.getContext('2d');
+
+const city = new City(20270101);
+const game = new Tycoon(city, 1234);
+const view = { camX: 0, camZ: 0, zoom: 1 };
+
+let W = 0, H = 0, dpr = 1;
+let state = 'menu';
+let last = performance.now();
+let frames = 0;
+let time = 0;
+let hudTimer = 0;
+let selectedParcel = null;
+let tab = 'fleet';
+let modalOpen = false;
+
+// ---------- audio ----------
+const audio = {
+  ctx: null,
+  start() {
+    if (this.ctx) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AC();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = 0.25;
+      this.master.connect(this.ctx.destination);
+    } catch (e) { /* ignore */ }
+  },
+  blip(f = 880, d = 0.12, v = 0.1) {
+    if (!this.ctx) return;
+    const n = this.ctx.currentTime;
+    const o = this.ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f;
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.001, n);
+    g.gain.exponentialRampToValueAtTime(v, n + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.001, n + d);
+    o.connect(g); g.connect(this.master);
+    o.start(n); o.stop(n + d + 0.02);
+  },
+  coin() { this.blip(988, 0.09, 0.1); setTimeout(() => this.blip(1319, 0.16, 0.09), 70); },
+};
+
+function toast(msg, ms = 2200) {
+  const el = $('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove('show'), ms);
+}
+
+// ---------- resize ----------
+function resize() {
+  W = window.innerWidth; H = window.innerHeight;
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  view.zoom = Math.max(1.5, Math.min(3.2, W / 620));
+}
+addEventListener('resize', resize);
+resize();
+
+// ---------- UI: parcel ----------
+function renderParcels() {
+  const host = $('plist');
+  host.innerHTML = '';
+  $('pcount').textContent = game.parcels.length;
+  for (const p of game.parcels) {
+    const d = document.createElement('div');
+    d.className = 'prow' + (selectedParcel === p.id ? ' sel' : '');
+    d.innerHTML = `<span class="st ${p.status}">${p.status === 'waiting' ? 'menunggu' : p.status === 'assigned' ? 'dihantar' : p.status === 'delivered' ? 'siap' : 'gagal'}</span><span>${p.customer}</span><span style="color:var(--dim);font-size:10px">${p.zone}</span><span class="fee">${money(p.fee)}</span>`;
+    d.addEventListener('click', () => {
+      if (p.status !== 'waiting') return;
+      selectedParcel = selectedParcel === p.id ? null : p.id;
+      renderParcels();
+      if (selectedParcel) toast('Pilih rider di panel kanan');
+    });
+    host.appendChild(d);
+  }
+}
+
+function renderRiders() {
+  const host = $('rlist');
+  host.innerHTML = '';
+  $('ridertxt').textContent = game.riders.length;
+  for (const r of game.riders) {
+    const d = document.createElement('div');
+    d.className = 'rrow';
+    const st = r.state === 'off' ? 'cuti' : r.state === 'delivering' ? 'hantar' : r.state === 'returning' ? 'balik' : 'sedia';
+    d.innerHTML = `<span class="nm" style="color:${r.color}">${r.name}</span><span class="sts">${st}</span><span class="mor">♥${Math.round(r.morale)}</span>`;
+    d.addEventListener('click', () => {
+      if (!selectedParcel) { toast('Pilih parcel dulu'); return; }
+      const ok = game.assign(selectedParcel, r.id);
+      if (ok) { audio.blip(660); selectedParcel = null; renderParcels(); toast(`${r.name} dihantar`); }
+      else toast(r.state !== 'idle' ? `${r.name} sedang sibuk` : 'Tak boleh agih');
+    });
+    host.appendChild(d);
+  }
+}
+
+// ---------- UI: modal urus ----------
+function openManage(t = null) {
+  modalOpen = true;
+  $('manage').classList.remove('hidden');
+  if (t) tab = t;
+  renderManage();
+}
+function closeManage() {
+  modalOpen = false;
+  $('manage').classList.add('hidden');
+}
+
+function renderManage() {
+  document.querySelectorAll('.mtab').forEach(b => b.classList.toggle('on', b.dataset.mt === tab));
+  const host = $('mbody');
+  host.innerHTML = '';
+  if (tab === 'fleet') {
+    for (const key of ['bike', 'van', 'truck']) {
+      const v = game.vehicles[key];
+      const row = document.createElement('div');
+      row.className = 'frow';
+      row.innerHTML = `<div class="fn"><b>${v.emoji} ${v.name}</b><span>Kapasiti ${v.cap} · ${v.cost ? money(v.cost) : 'percuma'}</span></div>`;
+      if (v.owned) {
+        const s = document.createElement('span'); s.className = 'own'; s.textContent = 'DIMILIKI'; row.appendChild(s);
+      } else {
+        const b = document.createElement('button');
+        b.textContent = money(v.cost);
+        b.disabled = game.money < v.cost;
+        b.addEventListener('click', () => {
+          if (game.buyVehicle(key)) { audio.coin(); toast(v.name + ' dibeli'); renderManage(); }
+          else toast('Wang tak cukup');
+        });
+        row.appendChild(b);
+      }
+      host.appendChild(row);
+    }
+  } else if (tab === 'hire') {
+    RIDER_POOL.forEach((c, i) => {
+      if (game.hiredPool.includes(i)) return;
+      const row = document.createElement('div');
+      row.className = 'frow';
+      row.innerHTML = `<div class="fn"><b>${c.name}</b><span>Laju ${c.speed} · Jaga ${c.care} · Gaji ${money(c.wage)}/hari · ${c.trait}</span></div>`;
+      const b = document.createElement('button');
+      b.textContent = 'UPAH';
+      b.addEventListener('click', () => {
+        const r = game.hire(i);
+        if (r) { audio.blip(700); toast(`${r.name} diupah`); renderManage(); renderRiders(); }
+      });
+      row.appendChild(b);
+      host.appendChild(row);
+    });
+  } else if (tab === 'riders') {
+    for (const r of game.riders) {
+      const row = document.createElement('div');
+      row.className = 'frow';
+      row.innerHTML = `<div class="fn"><b>${r.name}</b><span>Laju ${r.speed} · Jaga ${r.care} · Gaji ${money(r.wage)} · Morale ${Math.round(r.morale)} · ${r.trait}</span></div>`;
+      const b = document.createElement('button');
+      b.textContent = 'BUANG';
+      b.style.background = '#c0392b'; b.style.color = '#fff';
+      b.addEventListener('click', () => {
+        game.fire(r.id); toast(`${r.name} dibuang`); renderManage(); renderRiders();
+      });
+      row.appendChild(b);
+      host.appendChild(row);
+    }
+  } else if (tab === 'log') {
+    for (const l of game.log) {
+      const d = document.createElement('div');
+      d.className = 'lrow';
+      d.textContent = `Hari ${l.day} — ${l.text}`;
+      host.appendChild(d);
+    }
+  }
+}
+
+// ---------- UI: kejadian ----------
+let evShown = null;
+function renderEvent() {
+  const ev = game.pending;
+  if (!ev) { $('eventbar').classList.add('hidden'); evShown = null; return; }
+  if (evShown === ev) return;
+  evShown = ev;
+  $('eventbar').classList.remove('hidden');
+  $('evtitle').textContent = ev.title;
+  $('evtext').textContent = ev.text;
+  const host = $('evopts');
+  host.innerHTML = '';
+  ev.options.forEach((opt, i) => {
+    const b = document.createElement('button');
+    b.textContent = opt.label;
+    b.addEventListener('click', () => {
+      game.decide(i);
+      audio.blip(520);
+      $('eventbar').classList.add('hidden');
+      evShown = null;
+      renderParcels(); renderRiders();
+    });
+    host.appendChild(b);
+  });
+}
+
+// ---------- UI: laporan ----------
+function renderReport() {
+  const r = game.report;
+  if (!r) return;
+  $('report').classList.remove('hidden');
+  $('rbody').innerHTML = `
+    Hari <b>${r.day}</b><br>
+    Pendapatan: <b>${money(r.income)}</b><br>
+    Gaji rider: <span class="neg">-${money(r.wages)}</span><br>
+    Sewa hub: <span class="neg">-${money(r.rent)}</span><br>
+    Minyak: <span class="neg">-${money(r.fuel)}</span><br>
+    <b>Untung: <span class="${r.profit >= 0 ? 'pos' : 'neg'}">${money(r.profit)}</span></b><br>
+    Parcel siap: <b>${r.done}</b> · gagal: <b>${r.failed}</b><br>
+    Reputasi: <b>${r.reputation}</b> · Wang: <b>${money(r.money)}</b>
+  `;
+}
+
+// ---------- butang ----------
+$('btnStart').addEventListener('click', startGame);
+$('btnNextDay').addEventListener('click', nextDay);
+$('btnManage').addEventListener('click', () => openManage('fleet'));
+$('mclose').addEventListener('click', closeManage);
+$('btnM').addEventListener('pointerdown', (e) => { e.preventDefault(); openManage('fleet'); });
+document.querySelectorAll('.mtab').forEach(b => b.addEventListener('click', () => { tab = b.dataset.mt; renderManage(); }));
+
+function startGame() {
+  game.reset();
+  state = 'play';
+  $('menu').classList.remove('show');
+  $('hud').classList.add('show');
+  $('touch').classList.add('show');
+  audio.start();
+  renderParcels(); renderRiders();
+  toast('Hari 1 bermula — agih parcel');
+}
+
+function nextDay() {
+  $('report').classList.add('hidden');
+  game.nextDay();
+  state = 'play';
+  renderParcels(); renderRiders();
+  toast(`Hari ${game.day} — ${game.parcels.length} parcel`);
+}
+
+// ---------- loop ----------
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  time += dt;
+  frames++;
+
+  if (state === 'play') {
+    if (!game.showReport) game.update(dt);
+
+    // kamera ikut hub
+    const hub = city.hub;
+    view.camX += (hub.x - view.camX) * Math.min(1, dt * 3);
+    view.camZ += (hub.z - view.camZ) * Math.min(1, dt * 3);
+
+    hudTimer -= dt;
+    if (hudTimer <= 0) {
+      hudTimer = 0.15;
+      $('daytxt').textContent = 'Hari ' + game.day;
+      const hh = CFG.DAY_START + (game.time / CFG.DAY_SECONDS) * (CFG.DAY_END - CFG.DAY_START);
+      $('clocktxt').textContent = `${String(Math.floor(hh)).padStart(2, '0')}:${String(Math.floor((hh % 1) * 60)).padStart(2, '0')}`;
+      $('moneytxt').textContent = money(game.money);
+      $('reptxt').textContent = Math.round(game.reputation);
+      $('repbar').style.width = game.reputation + '%';
+      $('donetxt').textContent = game.parcelsDone;
+      renderParcels(); renderRiders(); renderEvent();
+    }
+
+    if (game.showReport) {
+      state = 'report';
+      renderReport();
+    }
+  }
+
+  drawTycoon(ctx, game, view, W, H, time);
+}
+
+window.__game = {
+  city, game, view,
+  get state() { return state; },
+  get frames() { return frames; },
+  startGame, nextDay, openManage, closeManage, audio,
+  press: () => {}, release: () => {},
+};
+
+if ('serviceWorker' in navigator) {
+  addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+}
+
+requestAnimationFrame(frame);

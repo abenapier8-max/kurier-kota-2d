@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Kurier Kota 2D",
-  "short_name": "Kurier 2D",
-  "description": "Simulator kurier 2D gaya pasar malam — pandu motosikal dan van, hantar parcel ke rumah pelanggan.",
+  "name": "Ninja Express Tycoon",
+  "short_name": "Ninja Express",
+  "description": "Tycoon syarikat kurier Malaysia — upah rider, agih parcel, urus kenderaan, hadapi cuti dan hujan.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
