@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Ninja Express Tycoon — Syarikat Kurier</title>
+<meta name="description" content="Simulator tycoon syarikat kurier: upah rider, agih parcel, urus kenderaan, hadapi cuti, hujan dan pelanggan. Percuma, main terus di telefon.">
+<meta name="theme-color" content="#0a1018">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="ikon/ikon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div id="hud">
+  <div id="topleft" class="card">
+    <div class="brand">NINJA EXPRESS</div>
+    <div class="row"><span id="daytxt">Hari 1</span><span id="clocktxt">08:00</span></div>
+    <div class="money" id="moneytxt">RM500.00</div>
+    <div class="row small"><span>Reputasi</span><span id="reptxt">70</span></div>
+    <div class="bar"><i id="repbar" class="fill rep"></i></div>
+    <div class="row small"><span>Parcel siap</span><span id="donetxt">0</span></div>
+    <div class="row small"><span>Rider</span><span id="ridertxt">2</span></div>
+  </div>
+
+  <div id="ordersPanel" class="card">
+    <div class="ptitle">Parcel Hari Ini <b id="pcount">0</b></div>
+    <div id="plist"></div>
+  </div>
+
+  <div id="riderPanel" class="card">
+    <div class="ptitle">Rider</div>
+    <div id="rlist"></div>
+  </div>
+
+  <div id="bottom">
+    <div id="hint">Klik parcel → pilih rider untuk agih</div>
+    <button id="btnManage" class="bigbtn">URUS SYARIKAT</button>
+  </div>
+
+  <div id="toast"></div>
+  <div id="eventmodal" class="modal hidden">
+    <div class="card evcard">
+      <div id="evicon">📦</div>
+      <div id="evtitle"></div>
+      <div id="evtext"></div>
+      <div id="evopts"></div>
+    </div>
+  </div>
+</div>
+
+<div id="touch">
+  <div class="acts">
+    <button class="btn act" id="btnM">☰</button>
+  </div>
+</div>
+
+<div id="manage" class="modal hidden">
+  <div class="card wide">
+    <div class="logo" style="font-size:24px">URUS <span>SYARIKAT</span></div>
+    <div id="mtabs">
+      <button data-mt="fleet" class="mtab on">Kenderaan</button>
+      <button data-mt="hire" class="mtab">Upah Rider</button>
+      <button data-mt="riders" class="mtab">Rider</button>
+      <button data-mt="log" class="mtab">Log</button>
+    </div>
+    <div id="mbody"></div>
+    <button id="mclose" class="bigbtn">TUTUP</button>
+  </div>
+</div>
+
+<div id="report" class="modal hidden">
+  <div class="card wide">
+    <div class="logo" style="font-size:24px">LAPORAN <span>HARIAN</span></div>
+    <div id="rbody"></div>
+    <button id="btnNextDay" class="bigbtn">HARI SETERUSNYA</button>
+  </div>
+</div>
+
+<div id="menu" class="show">
+  <div class="card">
+    <div class="logo">NINJA<span>EXPRESS</span></div>
+    <p class="sub">Tycoon syarikat kurier — Malaysia</p>
+    <ul class="feat">
+      <li>Kau tauke — upah rider, agih parcel, urus kenderaan</li>
+      <li>Rider pandu sendiri ikut jalan bandar</li>
+      <li>Hal sebenar: rider minta cuti, pelanggan tiada di rumah, hujan</li>
+      <li>Laporan untung/rugi setiap hari</li>
+      <li>Main di telefon atau PC — percuma</li>
+    </ul>
+    <button id="btnStart" class="bigbtn">MULA</button>
+    <div class="keys">
+      <span>Klik parcel → pilih rider</span>
+      <span>URUS SYARIKAT — beli kenderaan, upah rider</span>
+    </div>
+    <p class="foot">Semua bunyi dijana dalam browser.</p>
+  </div>
+</div>
+
+<script type="module" src="src/main_tycoon.js"></script>
+</body>
+</html>

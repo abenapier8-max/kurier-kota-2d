@@ -215,12 +215,32 @@ $('btnNextDay').addEventListener('click', nextDay);
 $('btnManage').addEventListener('click', () => openManage('fleet'));
 $('mclose').addEventListener('click', closeManage);
 $('btnM').addEventListener('pointerdown', (e) => { e.preventDefault(); openManage('fleet'); });
+$('btnReload').addEventListener('click', async () => {
+  try {
+    if ('serviceWorker' in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map(r => r.unregister()));
+    }
+    if (window.caches) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map(k => caches.delete(k)));
+    }
+  } catch (e) { /* ignore */ }
+  location.reload();
+});
 document.querySelectorAll('.mtab').forEach(b => b.addEventListener('click', () => { tab = b.dataset.mt; renderManage(); }));
 
 function startGame() {
   if (!yard) {
-    yard = new Yard3D(canvas);
-    yard.resize(window.innerWidth, window.innerHeight);
+    try {
+      yard = new Yard3D(canvas);
+      yard.resize(window.innerWidth, window.innerHeight);
+    } catch (err) {
+      console.error('3D gagal:', err);
+      $('verline').textContent = 'WebGL tidak tersedia — cuba Chrome/Safari terkini';
+      toast('WebGL tidak disokong pada pelayar ini');
+      return;
+    }
   }
   game.reset();
   state = 'play';
@@ -286,7 +306,28 @@ window.__game = {
 };
 
 if ('serviceWorker' in navigator) {
-  addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+  addEventListener('load', () => {
+    // Kalau halaman ini sudah dikawal SW lama, kita perlu muat semula sekali
+    // bila SW baru ambil alih. Kalau tiada SW lama, JANGAN reload (elak reset).
+    const hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register('./sw.js').then((reg) => {
+      reg.update().catch(() => {});
+      if (reg.waiting) reg.waiting.postMessage('skip-waiting');
+      reg.addEventListener('updatefound', () => {
+        const sw = reg.installing;
+        if (!sw) return;
+        sw.addEventListener('statechange', () => {
+          if (sw.state === 'installed' && navigator.serviceWorker.controller) sw.postMessage('skip-waiting');
+        });
+      });
+    }).catch(() => {});
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController || reloaded) return;
+      reloaded = true;
+      location.reload();
+    });
+  });
 }
 
 requestAnimationFrame(frame);
