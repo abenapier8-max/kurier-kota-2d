@@ -38,15 +38,20 @@
     <div id="orderTime">—</div>
   </div>
 
+  <div id="dialog" class="card hidden"><div id="dname"></div><div id="dline"></div></div>
+  <div id="eventtxt"></div>
+
   <div id="bottomright" class="card">
     <div id="speedo"><span id="spd">0</span><span class="unit">km/j</span></div>
     <div class="bar"><i id="speedbar" class="fill speed"></i></div>
     <div class="bar"><i id="fuelbar" class="fill fuel"></i></div>
     <div class="bar"><i id="dmgbar" class="fill dmg"></i></div>
+    <div class="bar"><i id="stambar" class="fill sta"></i></div>
     <div id="vehname">Motosikal</div>
+    <div id="ratingtxt">Rating —</div>
   </div>
 
-  <div id="hint">WASD pandu · E ambil/hantar · Q turun · 1/2 kenderaan · V pandangan</div>
+  <div id="hint">WASD pandu · E ambil/hantar · Q turun · 1/2 kenderaan · V pandangan · G naik taraf</div>
   <div id="toast"></div>
   <div id="combotxt">Kombo</div>
 </div>
@@ -61,6 +66,8 @@
   <div class="acts">
     <button class="btn act" id="btnE">E</button>
     <button class="btn act" id="btnQ">Q</button>
+    <button class="btn act" id="btnG">⚙</button>
+    <button class="btn act" id="btnT">📻</button>
   </div>
 </div>
 
@@ -94,6 +101,14 @@
     <div class="logo" style="font-size:30px">MALAM <span>TAMAT</span></div>
     <div id="endsummary"></div>
     <button id="btnNext">MALAM SETERUSNYA</button>
+  </div>
+</div>
+
+<div id="panel" class="hidden">
+  <div class="card">
+    <div class="logo" style="font-size:26px">NAIK <span>TARAF</span></div>
+    <div id="uplist"></div>
+    <button id="btnClose">TUTUP</button>
   </div>
 </div>
 

@@ -25,8 +25,18 @@ export class CourierGame {
     this.onTime = 0;
     this.rank = 'Rookie';
 
-    // pemain (berjalan)
-    this.player = { x: 0, z: 0, yaw: 0, moving: false, parcel: false };
+    // roleplay
+    this.player = { x: 0, z: 0, yaw: 0, moving: false, parcel: false, stamina: 100, name: 'Kau' };
+    this.reviews = [];       // rating bintang setiap hantaran
+    this.customers = [];     // pelanggan di destinasi (roleplay)
+    this.dialogue = null;    // {name, line, t}
+    this.upgrades = { enjin: 0, tayar: 0, radio: 0, lampu: 0 };
+    this.rain = 0;           // 0..1
+    this.radio = 0;          // stesen radio 0..2
+    this.npcs = [];          // NPC bernama di jalan
+    this.shop = null;        // kedai makan terdekat
+    this.dayEvents = [];     // kejadian harian
+
     // kenderaan
     const hub = this.city.hub;
     this.vehicles = {
@@ -52,6 +62,51 @@ export class CourierGame {
 
     this.combo = 0;
     this.lastServe = -99;
+  }
+
+  // ---------- ROLEPLAY ----------
+  spawnCustomer(dest) {
+    const lines = {
+      happy: ['Terima kasih bang!', 'Cepat betul!', 'Esok beli lagi ya', 'Parcel selamat'],
+      neutral: ['Okay, terima kasih.', 'Tq ya', 'Fine, thanks.'],
+      late: ['Lambat sikit...', 'Dah nak pergi kerja', 'Next time cepat ya'],
+    };
+    const rating = this.order ? (this.order.timeLeft > this.order.dist / 26 * 0.4 ? 5 : this.order.timeLeft > 0 ? 4 : 3) : 5;
+    const key = rating >= 4 ? 'happy' : rating === 3 ? 'late' : 'neutral';
+    const c = {
+      name: dest.name || NAMES[Math.floor(this.rng() * NAMES.length)],
+      x: dest.door.x, z: dest.door.z + 10,
+      line: lines[key][Math.floor(this.rng() * lines[key].length)],
+      rating, t: 0,
+    };
+    this.customers.push(c);
+    this.dialogue = { name: c.name, line: c.line, t: 0, life: 3.2 };
+    this.reviews.push(rating);
+    if (this.reviews.length > 20) this.reviews.shift();
+    return c;
+  }
+
+  avgRating() {
+    if (!this.reviews.length) return 0;
+    return this.reviews.reduce((a, b) => a + b, 0) / this.reviews.length;
+  }
+
+  buyUpgrade(id) {
+    const costs = { enjin: 60, tayar: 45, radio: 40, lampu: 35 };
+    const lvl = this.upgrades[id] || 0;
+    const cost = costs[id] * Math.pow(1.6, lvl);
+    if (lvl >= 3 || this.money < cost) return { ok: false, cost, lvl };
+    this.money -= cost;
+    this.upgrades[id] = lvl + 1;
+    if (id === 'enjin') { this.vehicles.bike.max *= 1.06; this.vehicles.van.max *= 1.06; }
+    if (id === 'tayar') { this.vehicles.bike.accel *= 1.08; this.vehicles.van.accel *= 1.08; }
+    this.floaters.push({ x: this.player.x, y: this.player.z - 40, text: id.toUpperCase() + ' Lv' + (lvl + 1), col: '#ffd35c', t: 0, life: 1.6 });
+    return { ok: true, cost, lvl: lvl + 1 };
+  }
+
+  upgradeCost(id) {
+    const costs = { enjin: 60, tayar: 45, radio: 40, lampu: 35 };
+    return costs[id] * Math.pow(1.6, this.upgrades[id] || 0);
   }
 
   get active() { return this.vehicles[this.activeType]; }
@@ -169,6 +224,7 @@ export class CourierGame {
 
   // ---------- PEJALAN KAKI ----------
   spawnPeds(n = 16) {
+    const NAMES = ['Pak Ali', 'Mak Timah', 'Abang Jais', 'Kak Piah', 'Pak Din', 'Mak Ngah', 'Abang Man', 'Kak Lin', 'Pak Long', 'Mak Su', 'Pak Ngah', 'Abang Zul', 'Kak Ani', 'Pak Mat', 'Mak Jah', 'Abang Lan'];
     for (let i = 0; i < n; i++) {
       const i0 = Math.floor(this.rng() * (CFG.N + 1));
       const k0 = Math.floor(this.rng() * (CFG.N + 1));
@@ -180,6 +236,7 @@ export class CourierGame {
         x, z, yaw: this.rng() * Math.PI * 2, target: { x, z },
         speed: 0.9 + this.rng() * 0.7, wait: 0, bob: this.rng() * 6,
         color: ['#3a6ea5', '#b5651d', '#8e44ad', '#27ae60', '#c0392b', '#34495e'][Math.floor(this.rng() * 6)],
+        name: NAMES[i % NAMES.length],
       };
       this.newPedTarget(p);
       this.peds.push(p);
@@ -277,6 +334,7 @@ export class CourierGame {
   // ---------- MISI ----------
   startOrder() {
     const dest = this.city.pickDestination();
+    dest.name = NAMES[Math.floor(this.rng() * NAMES.length)];
     const from = this.mode === 'drive' ? this.active : this.player;
     const dist = Math.hypot(dest.door.x - from.x, dest.door.z - from.z);
     this.order = { dest, timeLeft: CFG.PATIENCE, dist, marker: { x: dest.door.x, z: dest.door.z } };
@@ -303,6 +361,7 @@ export class CourierGame {
     this.player.parcel = false;
     const d = this.drops[this.drops.length - 1];
     if (d) d.delivered = true;
+    this.spawnCustomer(o.dest);
     this.floaters.push({ x: o.dest.door.x, y: o.dest.door.z - 30, text: '+' + money(pay), col: '#7dffb0', t: 0, life: 1.4 });
     this.order = null;
     for (const k in this.vehicles) this.vehicles[k].damage = 0;
@@ -340,6 +399,52 @@ export class CourierGame {
       const f = this.floaters[i];
       f.t += dt;
       if (f.t > f.life) this.floaters.splice(i, 1);
+    }
+
+    // roleplay: pelanggan + dialog + stamina
+    for (let i = this.customers.length - 1; i >= 0; i--) {
+      const c = this.customers[i];
+      c.t += dt;
+      if (c.t > 6) this.customers.splice(i, 1);
+    }
+    if (this.dialogue) {
+      this.dialogue.t += dt;
+      if (this.dialogue.t > this.dialogue.life) this.dialogue = null;
+    }
+    // stamina turun bila berjalan, pulih bila memandu
+    if (this.mode === 'walk' && this.player.moving) this.player.stamina = Math.max(0, this.player.stamina - dt * 2.2);
+    else if (this.mode === 'drive') this.player.stamina = Math.min(100, this.player.stamina + dt * 6);
+    else this.player.stamina = Math.min(100, this.player.stamina + dt * 3);
+
+    // kejadian harian: 1 kejadian setiap malam
+    if (!this.dayEvents.length && this.time > 2) {
+      const evs = [
+        { id: 'hujan', text: 'Hujan rezeki — parcel basah, hati-hati' },
+        { id: 'cuti', text: 'Hujung minggu — lebih ramai pelanggan' },
+        { id: 'pesta', text: 'Pesta kampung — orang berkumpul' },
+        { id: 'biasa', text: 'Malam biasa — tiada kejadian' },
+      ];
+      const ev = evs[Math.floor(this.rng() * evs.length)];
+      this.dayEvents.push(ev);
+      this.eventText = ev.text;
+      if (ev.id === 'cuti') this.eventBonus = 1.2;
+      else if (ev.id === 'pesta') this.eventBonus = 1.1;
+      else this.eventBonus = 1;
+      if (ev.id === 'hujan') this.rainTarget = 1; else this.rainTarget = 0;
+    }
+    // hujan lembut masuk/keluar
+    if (this.rainTarget === undefined) this.rainTarget = 0;
+    this.rain += (this.rainTarget - this.rain) * Math.min(1, dt * 0.5);
+    // dialog NPC bila pemain berdekatan (berjalan)
+    if (this.mode === 'walk' && !this.dialogue) {
+      for (const p of this.peds) {
+        if (Math.hypot(p.x - this.player.x, p.z - this.player.z) < 14 && p.speed > 0) {
+          const lines = ['Kerja lagi bang?', 'Parcel saya dah sampai ke?', 'Hati-hati jalan raya', 'Selamat malam', 'Cepat betul abang ni'];
+          this.dialogue = { name: p.name, line: lines[Math.floor(this.rng() * lines.length)], t: 0, life: 2.6 };
+          p.speed = 0;
+          break;
+        }
+      }
     }
 
     // masa malam

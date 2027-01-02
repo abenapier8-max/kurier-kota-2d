@@ -26,6 +26,8 @@ const errs = [];
 page.on('pageerror', e => errs.push('PAGEERROR ' + e.message));
 await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'load', timeout: 60000 });
 await page.waitForFunction(() => window.__game, { timeout: 60000 });
+await page.click('#btnStart');
+await new Promise(r => setTimeout(r, 400));
 
 const r = await page.evaluate(() => {
   const g = window.__game, G = g.game, city = g.city;
@@ -45,9 +47,11 @@ const r = await page.evaluate(() => {
   let vmax = 0;
   for (let i = 0; i < 60 * 12; i++) { G.updateVehicle(1 / 60, { throttle: 1, steer: 0, brake: 0 }); vmax = Math.max(vmax, G.active.speed); }
   out.van = { maxKmh: +(vmax * 3.6).toFixed(1), fuel: +G.active.fuel.toFixed(3) };
-  // walk + mount + exit
+  // walk + mount + exit (jauh dari hub supaya E tak ambil parcel)
   G.mode = 'walk';
-  G.player.x = G.active.x; G.player.z = G.active.z;
+  G.player.x = G.active.x + 40; G.player.z = G.active.z;
+  G.active.x = G.player.x; G.active.z = G.player.z;
+  G.pickupReady = false;
   g.interact();
   out.mountAfterE = G.mode;
   g.exitVehicle();

@@ -21,6 +21,8 @@ let frames = 0;
 let time = 0;
 let hudTimer = 0;
 let nightFactor = 0;
+let panelOpen = false;
+let dlgShown = null;
 
 // ---------- audio ----------
 const audio = {
@@ -79,6 +81,8 @@ addEventListener('keydown', (e) => {
   if (e.code === 'KeyR') respawn();
   if (e.code === 'Digit1') switchVehicle('bike');
   if (e.code === 'Digit2') switchVehicle('van');
+  if (e.code === 'KeyG') togglePanel();
+  if (e.code === 'KeyT') nextRadio();
 });
 addEventListener('keyup', (e) => { keys[e.code] = false; });
 
@@ -93,6 +97,8 @@ document.querySelectorAll('[data-mv]').forEach(el => {
 });
 $('btnE').addEventListener('pointerdown', (e) => { e.preventDefault(); interact(); });
 $('btnQ').addEventListener('pointerdown', (e) => { e.preventDefault(); exitVehicle(); });
+$('btnG').addEventListener('pointerdown', (e) => { e.preventDefault(); togglePanel(); });
+$('btnT').addEventListener('pointerdown', (e) => { e.preventDefault(); nextRadio(); });
 
 // ---------- UI ----------
 function toast(msg, ms = 2200) {
@@ -190,8 +196,96 @@ function toggleView() {
   toast(view.zoom > 2.9 ? 'Zum dekat' : 'Zum jauh');
 }
 
+function togglePanel() {
+  if (state !== 'play') return;
+  panelOpen = !panelOpen;
+  $('panel').classList.toggle('hidden', !panelOpen);
+  if (panelOpen) renderUpgrades();
+}
+
+const RADIO = [
+  { name: 'Radio Kampung', freq: 98.4, lines: ['Muzik lembut untuk malam ini', 'Berita: jalan utama sesak', 'Lagu nostalgia 90-an'] },
+  { name: 'Radio Kota', freq: 101.2, lines: ['Berita trafik setiap jam', 'Lagu popular', 'Temu bual DJ'] },
+  { name: 'Radio Damai', freq: 88.6, lines: ['Bacaan doa', 'Berita ringkas', 'Lagu klasik'] },
+];
+
+function nextRadio() {
+  if (state !== 'play' || game.mode !== 'drive') return;
+  game.radio = (game.radio + 1) % RADIO.length;
+  const r = RADIO[game.radio];
+  toast(`📻 ${r.name} ${r.freq} FM`);
+  audio.blip(700, 0.1, 'triangle', 0.1);
+}
+
+const UPG_INFO = {
+  enjin: { name: 'Enjin', desc: 'Kelajuan maks +6%', icon: '⚙️' },
+  tayar: { name: 'Tayar', desc: 'Pecutan +8%', icon: '🛞' },
+  radio: { name: 'Radio', desc: 'Radio dalam van', icon: '📻' },
+  lampu: { name: 'Lampu', desc: 'Cahaya lebih luas waktu malam', icon: '💡' },
+};
+
+function renderUpgrades() {
+  const host = $('uplist');
+  host.innerHTML = '';
+  for (const id of Object.keys(UPG_INFO)) {
+    const info = UPG_INFO[id];
+    const lvl = game.upgrades[id] || 0;
+    const cost = game.upgradeCost(id);
+    const maxed = lvl >= 3;
+    const row = document.createElement('div');
+    row.className = 'urow';
+    row.innerHTML = `<div class="un"><b>${info.icon} ${info.name} <span style="color:var(--grn)">Lv ${lvl}/3</span></b><span>${info.desc}</span></div>`;
+    const b = document.createElement('button');
+    b.textContent = maxed ? 'MAX' : money(cost);
+    b.disabled = maxed || game.money < cost;
+    b.addEventListener('click', () => {
+      const r = game.buyUpgrade(id);
+      if (r.ok) { audio.coin(); renderUpgrades(); toast(`${info.name} naik Lv ${r.lvl}`); }
+      else toast('Wang tidak cukup');
+    });
+    row.appendChild(b);
+    host.appendChild(row);
+  }
+}
+
+// ---------- simpanan ----------
+const SAVE_KEY = 'kurier-kota-2d-v1';
+function save() {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      day: game.day, money: game.money, xp: game.xp, level: game.level,
+      ordersDone: game.ordersDone, onTime: game.onTime, rank: game.rank,
+      reviews: game.reviews, upgrades: game.upgrades,
+      fuel: game.active.fuel,
+    }));
+  } catch (e) { /* ignore */ }
+}
+function loadSave() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+    if (!s || typeof s.money !== 'number') return false;
+    game.day = s.day || 1;
+    game.money = s.money;
+    game.xp = s.xp || 0;
+    game.level = s.level || 1;
+    game.ordersDone = s.ordersDone || 0;
+    game.onTime = s.onTime || 0;
+    game.rank = s.rank || 'Rookie';
+    game.reviews = Array.isArray(s.reviews) ? s.reviews : [];
+    game.upgrades = Object.assign({ enjin: 0, tayar: 0, radio: 0, lampu: 0 }, s.upgrades || {});
+    // pulihkan bonus upgrade
+    if (game.upgrades.enjin) { game.vehicles.bike.max *= Math.pow(1.06, game.upgrades.enjin); game.vehicles.van.max *= Math.pow(1.06, game.upgrades.enjin); }
+    if (game.upgrades.tayar) { game.vehicles.bike.accel *= Math.pow(1.08, game.upgrades.tayar); game.vehicles.van.accel *= Math.pow(1.08, game.upgrades.tayar); }
+    if (typeof s.fuel === 'number') game.active.fuel = s.fuel;
+    return true;
+  } catch (e) { return false; }
+}
+setInterval(save, 8000);
+addEventListener('beforeunload', save);
+
 function startGame() {
   game.reset();
+  const hadSave = loadSave();
   game.running = true;
   state = 'play';
   $('menu').classList.remove('show');
@@ -199,6 +293,7 @@ function startGame() {
   $('hud').classList.add('show');
   $('touch').classList.add('show');
   audio.start();
+  if (hadSave) toast('Simpanan dimuatkan — Malam ' + game.day);
 }
 
 function nextNight() {
@@ -334,6 +429,21 @@ function frame(now) {
       $('fuelbar').className = 'fill fuel' + (game.active.fuel < 0.2 ? ' low' : '');
       $('dmgbar').style.width = (game.active.damage * 100) + '%';
       $('vehname').textContent = game.mode === 'drive' ? game.active.name : 'Berjalan kaki';
+      $('stambar').style.width = game.player.stamina + '%';
+      const avg = game.avgRating();
+      $('ratingtxt').textContent = avg > 0 ? '★ ' + avg.toFixed(1) + ' · ' + game.ordersDone + ' hantaran' : 'Rating —';
+      if (game.eventText) {
+        $('eventtxt').textContent = game.eventText;
+        $('eventtxt').classList.add('show');
+      }
+      // dialog
+      if (game.dialogue) {
+        $('dialog').classList.remove('hidden');
+        $('dname').textContent = game.dialogue.name + ' ' + '★'.repeat(game.dialogue.rating);
+        $('dline').textContent = '"' + game.dialogue.line + '"';
+      } else {
+        $('dialog').classList.add('hidden');
+      }
       // panel misi
       if (game.order) {
         $('orderTitle').textContent = 'Hantar parcel ke rumah ini';
@@ -368,6 +478,17 @@ function frame(now) {
 
   draw(ctx, game, view, W, H, time);
 }
+
+// ---------- butang & PWA ----------
+$('btnStart').addEventListener('click', startGame);
+$('btnNext').addEventListener('click', nextNight);
+$('btnClose').addEventListener('click', togglePanel);
+$('menu').addEventListener('click', (e) => { if (e.target.id === 'menu') startGame(); });
+
+if ('serviceWorker' in navigator) {
+  addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+}
+
 window.__game = {
   city, game, view,
   get state() { return state; },

@@ -96,6 +96,22 @@ export function draw(ctx, g, view, W, H, t) {
   // pejalan kaki
   for (const p of g.peds) drawPed(ctx, p, t);
 
+  // label nama NPC
+  if (g.mode === 'walk') {
+    ctx.font = 'bold 6px "Segoe UI",sans-serif';
+    ctx.textAlign = 'center';
+    for (const p of g.peds) {
+      if (Math.hypot(p.x - g.player.x, p.z - g.player.z) > 40) continue;
+      ctx.fillStyle = 'rgba(0,0,0,.6)';
+      ctx.fillRect(p.x - 14, p.z - 20, 28, 8);
+      ctx.fillStyle = '#ffe08a';
+      ctx.fillText(p.name, p.x, p.z - 14);
+    }
+  }
+
+  // pelanggan (roleplay) — di destinasi
+  for (const c of g.customers) drawCustomer(ctx, c, t);
+
   // parcel di destinasi
   for (const d of g.drops) drawDrop(ctx, d, t);
 
@@ -120,7 +136,23 @@ export function draw(ctx, g, view, W, H, t) {
     ctx.globalAlpha = 1;
   }
 
+  // dialog pelanggan (HTML, bukan kanvas)
   ctx.restore();
+
+  // hujan (partikel — koordinat skrin)
+  if (g.rain > 0.05) {
+    ctx.strokeStyle = 'rgba(170,212,255,.35)';
+    ctx.lineWidth = 1;
+    const n = Math.floor(120 * g.rain);
+    for (let i = 0; i < n; i++) {
+      const rx = ((i * 137.5 + t * 340) % W);
+      const rz = ((i * 71.3 + t * 620) % H);
+      ctx.beginPath();
+      ctx.moveTo(rx, rz);
+      ctx.lineTo(rx - 2, rz + 9);
+      ctx.stroke();
+    }
+  }
 
   // vignette + suar lampu (skrin)
   const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, H * 1.1);
@@ -347,6 +379,51 @@ function drawPed(ctx, p, t) {
   ctx.fillStyle = '#e0b48a';
   ctx.beginPath(); ctx.arc(0, -3.4 + bob, 2, 0, TAU); ctx.fill();
   ctx.restore();
+}
+
+function drawCustomer(ctx, c, t) {
+  const bob = Math.sin(t * 3 + c.x) * 0.6;
+  ctx.save();
+  ctx.translate(c.x, c.z);
+  ctx.fillStyle = 'rgba(0,0,0,.4)';
+  ctx.beginPath(); ctx.ellipse(0, 1.5, 3, 1.6, 0, 0, TAU); ctx.fill();
+  // badan
+  ctx.fillStyle = ['#c0392b', '#2980b9', '#8e44ad', '#27ae60'][Math.floor(c.x) % 4];
+  roundRect(ctx, -2.6, -2.6 + bob, 5.2, 5.6, 1.6); ctx.fill();
+  // kepala
+  ctx.fillStyle = '#e0b48a';
+  ctx.beginPath(); ctx.arc(0, -3.6 + bob, 2.1, 0, TAU); ctx.fill();
+  // rambut
+  ctx.fillStyle = '#2a2018';
+  ctx.beginPath(); ctx.arc(0, -4.2 + bob, 2.1, Math.PI, 0); ctx.fill();
+  // gelembung dialog
+  ctx.fillStyle = '#fff';
+  roundRect(ctx, -6, -12, 12, 6, 2); ctx.fill();
+  ctx.fillStyle = '#1a1a1a';
+  ctx.font = 'bold 5px "Segoe UI",sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('...', 0, -7.5);
+  ctx.restore();
+}
+
+function drawDialogue(ctx, d, W, H) {
+  const w = Math.min(420, W * 0.6), h = 64;
+  const x = (W - w) / 2, y = H - h - 90;
+  const a = Math.min(1, (d.life - d.t) * 2, d.t * 6);
+  ctx.globalAlpha = a;
+  ctx.fillStyle = 'rgba(8,12,20,.92)';
+  roundRect(ctx, x, y, w, h, 10); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,200,90,.75)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.fillStyle = '#ffd35c';
+  ctx.font = 'bold 13px "Segoe UI",sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText(d.name + ' ' + '★'.repeat(d.rating), x + 14, y + 22);
+  ctx.fillStyle = '#e8eef4';
+  ctx.font = '13px "Segoe UI",sans-serif';
+  ctx.fillText('"' + d.line + '"', x + 14, y + 46);
+  ctx.globalAlpha = 1;
 }
 
 function drawFoot(ctx, p, t) {
