@@ -144,12 +144,47 @@ function renderManage() {
     for (const r of game.riders) {
       const row = document.createElement('div');
       row.className = 'frow';
-      row.innerHTML = `<div class="fn"><b>${r.name}</b><span>Laju ${r.speed} · Jaga ${r.care} · Gaji ${money(r.wage)} · Morale ${Math.round(r.morale)} · ${r.trait}</span></div>`;
+      row.innerHTML = `<div class="fn"><b>${r.name}</b><span>Laju ${r.speed} · Jaga ${r.care} · Gaji ${money(r.wage)} · Morale ${Math.round(r.morale)} · ${r.trait} · ${r.trips} trip</span></div>`;
+      const tr = document.createElement('button');
+      tr.textContent = r.training >= 3 ? 'LATIHAN MAX' : 'LATIH RM120';
+      tr.disabled = r.training >= 3 || game.money < 120;
+      tr.style.background = '#2980b9'; tr.style.color = '#fff';
+      tr.addEventListener('click', () => {
+        if (game.trainRider(r.id)) { audio.coin(); toast(`${r.name} habis latihan`); renderManage(); renderRiders(); }
+        else toast('Wang tak cukup / latihan penuh');
+      });
+      row.appendChild(tr);
+      const ad = document.createElement('button');
+      ad.textContent = r.advanceTaken ? 'DAH' : 'ADV';
+      ad.disabled = !!r.advanceTaken || game.money < r.wage;
+      ad.style.background = '#8e44ad'; ad.style.color = '#fff';
+      ad.addEventListener('click', () => {
+        if (game.giveAdvance(r.id)) { audio.coin(); toast(`Gaji awal ${r.name}`); renderManage(); renderRiders(); }
+      });
+      row.appendChild(ad);
       const b = document.createElement('button');
       b.textContent = 'BUANG';
       b.style.background = '#c0392b'; b.style.color = '#fff';
       b.addEventListener('click', () => {
         game.fire(r.id); toast(`${r.name} dibuang`); renderManage(); renderRiders();
+      });
+      row.appendChild(b);
+      host.appendChild(row);
+    }
+  } else if (tab === 'hub') {
+    for (const id of ['gudang', 'autoSort', 'rehat']) {
+      const info = game.hubUpgradeInfo(id);
+      const lvl = game.hubUpgrades[id] || 0;
+      const maxed = lvl >= info.max;
+      const row = document.createElement('div');
+      row.className = 'frow';
+      row.innerHTML = `<div class="fn"><b>${info.name} <span style="color:var(--grn)">Lv ${lvl}/${info.max}</span></b><span>${info.desc}</span></div>`;
+      const b = document.createElement('button');
+      b.textContent = maxed ? 'MAX' : money(info.cost);
+      b.disabled = maxed || game.money < info.cost;
+      b.addEventListener('click', () => {
+        if (game.buyHubUpgrade(id)) { audio.coin(); toast(`${info.name} dibina`); renderManage(); }
+        else toast('Wang tak cukup');
       });
       row.appendChild(b);
       host.appendChild(row);
@@ -162,6 +197,35 @@ function renderManage() {
       host.appendChild(d);
     }
   }
+}
+
+// ---------- UI: notifikasi ----------
+let notifOpen = true;
+function renderNotifs() {
+  const n = game.unreadCount();
+  $('notifCount').textContent = n;
+  $('notifCount').classList.toggle('hidden', n === 0);
+  const host = $('nlist');
+  host.innerHTML = '';
+  if (!game.notifs.length) {
+    host.innerHTML = '<div class="nrow"><span class="nx">Belum ada notifikasi</span></div>';
+    return;
+  }
+  for (const it of game.notifs) {
+    const d = document.createElement('div');
+    d.className = 'nrow' + (it.read ? '' : ' unread');
+    d.innerHTML = `<span class="ni">${it.icon}</span><span class="nb"><span class="nt">${it.title}</span><br><span class="nx">${it.text}</span></span><span class="ntime">H${it.day} ${Math.floor(it.time / CFG.DAY_SECONDS * 12 + 8)}:${String(Math.floor((it.time / CFG.DAY_SECONDS * 12 + 8) % 1 * 60)).padStart(2, '0')}</span>`;
+    d.addEventListener('click', () => { game.markRead(it.id); renderNotifs(); });
+    host.appendChild(d);
+  }
+}
+
+// ---------- panel tutup/buka ----------
+function togglePanel(el) {
+  const collapsed = el.classList.toggle('collapsed');
+  const btn = el.querySelector('.panelbtn');
+  if (btn) btn.textContent = collapsed ? '▸' : '▾';
+  return collapsed;
 }
 
 // ---------- UI: kejadian (popup tycoon) ----------
@@ -198,14 +262,16 @@ function renderReport() {
   if (!r) return;
   $('report').classList.remove('hidden');
   $('rbody').innerHTML = `
-    Hari <b>${r.day}</b><br>
-    Pendapatan: <b>${money(r.income)}</b><br>
-    Gaji rider: <span class="neg">-${money(r.wages)}</span><br>
-    Sewa hub: <span class="neg">-${money(r.rent)}</span><br>
-    Minyak: <span class="neg">-${money(r.fuel)}</span><br>
-    <b>Untung: <span class="${r.profit >= 0 ? 'pos' : 'neg'}">${money(r.profit)}</span></b><br>
-    Parcel siap: <b>${r.done}</b> · gagal: <b>${r.failed}</b><br>
-    Reputasi: <b>${r.reputation}</b> · Wang: <b>${money(r.money)}</b>
+  Hari <b>${r.day}</b><br>
+  Pendapatan: <b>${money(r.income)}</b><br>
+  Tip: <b>${money(r.tips || 0)}</b><br>
+  Gaji rider: <span class="neg">-${money(r.wages)}</span><br>
+  Sewa hub: <span class="neg">-${money(r.rent)}</span><br>
+  Minyak: <span class="neg">-${money(r.fuel)}</span><br>
+  <b>Untung: <span class="${r.profit >= 0 ? 'pos' : 'neg'}">${money(r.profit)}</span></b><br>
+  Parcel siap: <b>${r.done}</b> · gagal: <b>${r.failed}</b><br>
+  Review purata: <b>★ ${r.avgReview || '—'}</b><br>
+  Reputasi: <b>${r.reputation}</b> · Wang: <b>${money(r.money)}</b>
   `;
 }
 
@@ -215,6 +281,16 @@ $('btnNextDay').addEventListener('click', nextDay);
 $('btnManage').addEventListener('click', () => openManage('fleet'));
 $('mclose').addEventListener('click', closeManage);
 $('btnM').addEventListener('pointerdown', (e) => { e.preventDefault(); openManage('fleet'); });
+// notifikasi
+$('notifBtn').addEventListener('click', () => {
+  const p = $('notifPanel');
+  p.classList.toggle('hidden');
+  if (!p.classList.contains('hidden')) { game.markAllRead(); renderNotifs(); }
+});
+$('notifReadAll').addEventListener('click', (e) => { e.stopPropagation(); game.markAllRead(); renderNotifs(); });
+$('notifToggle').addEventListener('click', (e) => { e.stopPropagation(); togglePanel($('notifPanel')); });
+$('ordersToggle').addEventListener('click', () => togglePanel($('ordersPanel')));
+$('riderToggle').addEventListener('click', () => togglePanel($('riderPanel')));
 $('btnReload').addEventListener('click', async () => {
   try {
     if ('serviceWorker' in navigator) {
@@ -248,7 +324,7 @@ function startGame() {
   $('hud').classList.add('show');
   $('touch').classList.add('show');
   audio.start();
-  renderParcels(); renderRiders();
+  renderParcels(); renderRiders(); renderNotifs();
   toast('Hari 1 bermula — agih parcel');
 }
 
@@ -283,7 +359,8 @@ function frame(now) {
       $('reptxt').textContent = Math.round(game.reputation);
       $('repbar').style.width = game.reputation + '%';
       $('donetxt').textContent = game.parcelsDone;
-      renderParcels(); renderRiders(); renderEvent();
+      $('weathertxt').textContent = game.weather + (game.rain ? ' 🌧' : '') + (game.flood ? ' 🌊' : '');
+      renderParcels(); renderRiders(); renderEvent(); renderNotifs();
     }
     if (game.showReport) {
       state = 'report';

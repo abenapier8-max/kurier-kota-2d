@@ -332,6 +332,23 @@ export class Yard3D {
     this.sun.intensity = 2.6 - night * 1.8;
     for (const l of this.lampLights) l.intensity = 16 + night * 44;
 
+    // banjir — paras air naik
+    if (!this.water) {
+      const w = new THREE.Mesh(
+        new THREE.PlaneGeometry(40, 34),
+        new THREE.MeshStandardMaterial({ color: 0x2a5a7a, transparent: true, opacity: 0.55, roughness: 0.15, metalness: 0.4 })
+      );
+      w.rotation.x = -Math.PI / 2;
+      w.position.set(0, -0.3, 4);
+      w.visible = false;
+      this.scene.add(w);
+      this.water = w;
+    }
+    const floodTarget = game.flood ? 0.75 : 0.0;
+    this.water.visible = game.flood > 0.02 || this.water.position.y > -0.25;
+    this.water.position.y += (floodTarget - 0.3 - this.water.position.y) * Math.min(1, dt * 0.6);
+    if (this.water.position.y < -0.26) this.water.visible = false;
+
     for (const r of game.riders) {
       let a = this.actors.get(r.id);
       if (!a) { a = { ...this.makeActor(r), last: r.state, phase: 0 }; this.actors.set(r.id, a); }

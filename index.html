@@ -23,16 +23,34 @@
     <div class="bar"><i id="repbar" class="fill rep"></i></div>
     <div class="row small"><span>Parcel siap</span><span id="donetxt">0</span></div>
     <div class="row small"><span>Rider</span><span id="ridertxt">2</span></div>
+    <div class="row small"><span>Cuaca</span><span id="weathertxt">Cerah</span></div>
   </div>
 
   <div id="ordersPanel" class="card">
-    <div class="ptitle">Parcel Hari Ini <b id="pcount">0</b></div>
+    <div class="ptitle">Parcel Hari Ini <b id="pcount">0</b>
+      <button id="ordersToggle" class="panelbtn" title="Tutup/buka">▾</button>
+    </div>
     <div id="plist"></div>
   </div>
 
   <div id="riderPanel" class="card">
-    <div class="ptitle">Rider</div>
+    <div class="ptitle">Rider
+      <button id="riderToggle" class="panelbtn" title="Tutup/buka">▾</button>
+    </div>
     <div id="rlist"></div>
+  </div>
+
+  <div id="notifBtn" class="card">
+    <span id="notifIcon">🔔</span>
+    <span id="notifCount" class="badge hidden">0</span>
+  </div>
+
+  <div id="notifPanel" class="card hidden">
+    <div class="ptitle">Notifikasi
+      <button id="notifReadAll" class="panelbtn" title="Tanda semua dibaca">✓</button>
+      <button id="notifToggle" class="panelbtn" title="Tutup/buka">▾</button>
+    </div>
+    <div id="nlist"></div>
   </div>
 
   <div id="bottom">
@@ -64,6 +82,7 @@
       <button data-mt="fleet" class="mtab on">Kenderaan</button>
       <button data-mt="hire" class="mtab">Upah Rider</button>
       <button data-mt="riders" class="mtab">Rider</button>
+      <button data-mt="hub" class="mtab">Hub</button>
       <button data-mt="log" class="mtab">Log</button>
     </div>
     <div id="mbody"></div>
@@ -85,8 +104,9 @@
     <p class="sub">Tycoon syarikat kurier — Malaysia</p>
     <ul class="feat">
       <li>Kau tauke — upah rider, agih parcel, urus kenderaan</li>
-      <li>Rider pandu sendiri ikut jalan bandar</li>
-      <li>Hal sebenar: rider minta cuti, pelanggan tiada di rumah, hujan</li>
+      <li>Rider pandu sendiri, keluar pagar, balik ke hub</li>
+      <li>Hal sebenar: rider minta cuti, demam, pelanggan tiada di rumah, polis sekatan, banjir</li>
+      <li>Notifikasi penuh — semua kejadian tercatat</li>
       <li>Laporan untung/rugi setiap hari</li>
       <li>Main di telefon atau PC — percuma</li>
     </ul>
@@ -94,7 +114,8 @@
     <button id="btnReload" class="bigbtn" style="margin-top:8px;background:rgba(40,54,72,.9);color:#eaf1f8;font-size:12px;padding:8px 14px">Muat Semula (versi baru)</button>
     <div class="keys">
       <span>Klik parcel → pilih rider</span>
-      <span>URUS SYARIKAT — beli kenderaan, upah rider</span>
+      <span>URUS SYARIKAT — kenderaan, rider, hub</span>
+      <span>🔔 notifikasi · ▾ tutup/buka panel</span>
     </div>
     <p class="foot" id="verline">v3D · babak pekarangan</p>
   </div>
